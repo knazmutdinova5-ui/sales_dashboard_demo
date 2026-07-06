@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Дашборд продаж · Демо</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root{
+    --ink:#1C2B22;
+    --ink-soft:#2E4434;
+    --paper:#EFF1E6;
+    --card:#FBFAF4;
+    --line:#D9D9C8;
+    --muted:#5C6B5E;
+    --gold:#C99A2E;
+    --gold-soft:#E8D8AC;
+    --fern:#4F7A52;
+    --fern-soft:#CFE0CE;
+    --rust:#A6432F;
+    --rust-soft:#EFD1C7;
+    --slate:#3C5A6B;
+    --slate-soft:#CFDDE3;
+    --shadow: 0 1px 2px rgba(28,43,34,0.06), 0 4px 16px rgba(28,43,34,0.06);
+    --radius: 14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1280px;margin:0 auto;padding:0 28px 60px;}
+
+  /* ---------- Header ---------- */
+  header.hero{
+    background:linear-gradient(180deg, var(--ink) 0%, var(--ink-soft) 100%);
+    color:var(--paper);
+    position:relative;
+    overflow:hidden;
+    border-radius:0 0 22px 22px;
+    margin-bottom:28px;
+  }
+  header.hero::before{
+    content:"";
+    position:absolute; inset:0;
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgba(201,154,46,0.07) 0px,
+      rgba(201,154,46,0.07) 1px,
+      transparent 1px,
+      transparent 26px
+    );
+    pointer-events:none;
+  }
+  .hero-inner{position:relative; padding:38px 28px 30px; max-width:1280px; margin:0 auto;}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--gold-soft); margin:0 0 10px;
+  }
+  h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:clamp(28px,4vw,42px);
+    margin:0 0 6px;
+    letter-spacing:-0.01em;
+  }
+  .hero-sub{color:#C9D2C7; font-size:14.5px; max-width:640px; margin:0 0 26px;}
+
+  .kpi-row{
+    display:grid; grid-template-columns:repeat(5,1fr); gap:14px;
+    margin-bottom:26px;
+  }
+  .kpi{
+    background:rgba(251,250,244,0.06);
+    border:1px solid rgba(251,250,244,0.14);
+    border-radius:12px; padding:16px 18px;
+  }
+  .kpi .label{font-size:12px; color:#B7C2B6; text-transform:uppercase; letter-spacing:.06em; margin-bottom:6px;}
+  .kpi .value{font-family:'IBM Plex Mono',monospace; font-size:22px; font-weight:600; color:var(--paper);}
+  .kpi .delta{font-size:12px; margin-top:4px;}
+  .kpi.danger .value{color:#E9B6A6;}
+  .kpi.good .value{color:#BFE0BD;}
+
+  /* ---------- Harvest bar (signature element) ---------- */
+  .harvest{position:relative;}
+  .harvest-label{display:flex; justify-content:space-between; font-size:12px; color:#C9D2C7; margin-bottom:8px; font-family:'IBM Plex Mono',monospace;}
+  .harvest-track{
+    display:flex; width:100%; height:30px; border-radius:8px; overflow:hidden;
+    border:1px solid rgba(251,250,244,0.18);
+  }
+  .seg{height:100%; display:flex; align-items:center; justify-content:center; font-size:11px; font-family:'IBM Plex Mono',monospace; color:var(--ink); white-space:nowrap; overflow:hidden; transition:width .4s ease;}
+  .seg.paid{background:var(--fern);}
+  .seg.current{background:var(--gold);}
+  .seg.pdz{background:var(--rust); color:#FBEAE3;}
+  .harvest-legend{display:flex; gap:18px; margin-top:10px; font-size:12px; color:#C9D2C7;}
+  .harvest-legend span{display:inline-flex; align-items:center; gap:6px;}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+  .dot.paid{background:var(--fern);} .dot.current{background:var(--gold);} .dot.pdz{background:var(--rust);}
+
+  /* ---------- Filters ---------- */
+  .filters{
+    display:flex; flex-wrap:wrap; align-items:center; gap:10px;
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:14px 16px; margin-bottom:24px; box-shadow:var(--shadow);
+  }
+  .filters .group-label{font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-right:2px;}
+  .pill{
+    border:1px solid var(--line); background:var(--paper); color:var(--ink);
+    border-radius:20px; padding:6px 13px; font-size:13px; cursor:pointer;
+    font-family:'IBM Plex Mono',monospace; transition:all .15s ease;
+  }
+  .pill.active{background:var(--ink); color:var(--paper); border-color:var(--ink);}
+  select{
+    border:1px solid var(--line); background:var(--paper); color:var(--ink);
+    border-radius:8px; padding:7px 10px; font-size:13px; font-family:'Inter',sans-serif;
+  }
+  .reset-btn{
+    margin-left:auto; border:1px solid var(--rust); color:var(--rust); background:transparent;
+    border-radius:8px; padding:7px 14px; font-size:13px; cursor:pointer; font-weight:600;
+  }
+  .reset-btn:hover{background:var(--rust); color:#fff;}
+
+  /* ---------- Grid / Cards ---------- */
+  .grid{display:grid; grid-template-columns:repeat(2,1fr); gap:18px; margin-bottom:18px;}
+  .grid.wide{grid-template-columns:1fr;}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:18px 20px 14px; box-shadow:var(--shadow);
+  }
+  .card h3{
+    font-family:'Fraunces',serif; font-weight:600; font-size:16px; margin:0 0 2px; color:var(--ink);
+  }
+  .card .sub{font-size:12px; color:var(--muted); margin-bottom:12px;}
+  .chart-box{position:relative; height:260px;}
+  .chart-box.tall{height:320px;}
+
+  /* ---------- Table ---------- */
+  table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  thead th{
+    text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.05em;
+    color:var(--muted); padding:8px 10px; border-bottom:1px solid var(--line);
+  }
+  tbody td{padding:9px 10px; border-bottom:1px solid var(--line); font-family:'IBM Plex Mono',monospace; font-size:13px;}
+  tbody td.name{font-family:'Inter',sans-serif; font-size:13.5px;}
+  tbody tr:hover{background:var(--paper);}
+  .num{text-align:right;}
+  .badge-risk{
+    display:inline-block; padding:2px 8px; border-radius:6px; font-size:11.5px; font-weight:600;
+  }
+  .badge-risk.high{background:var(--rust-soft); color:var(--rust);}
+  .badge-risk.mid{background:var(--gold-soft); color:#8a6a1d;}
+  .badge-risk.low{background:var(--fern-soft); color:var(--fern);}
+
+  /* ---------- Section titles & ranked tables ---------- */
+  .section-title{
+    font-family:'Fraunces',serif; font-weight:600; font-size:21px; color:var(--ink);
+    margin:8px 0 14px; padding-top:22px; border-top:1px solid var(--line);
+    display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;
+  }
+  .section-title .tag{
+    font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--muted); font-weight:500;
+    text-transform:none; letter-spacing:0;
+  }
+  .card .total-tag{
+    font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--ink); font-weight:600;
+    background:var(--paper); border:1px solid var(--line); border-radius:7px; padding:3px 9px;
+    float:right; margin-top:-2px;
+  }
+  .dot-sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:7px;vertical-align:middle;}
+  .trend-up{color:var(--fern); font-weight:600;}
+  .trend-down{color:var(--rust); font-weight:600;}
+  .table-scroll{max-height:380px; overflow-y:auto; margin-top:4px;}
+  .table-scroll thead th{position:sticky; top:0; background:var(--card);}
+
+  footer{font-size:12px; color:var(--muted); padding-top:18px; border-top:1px solid var(--line);}
+  footer p{margin:4px 0;}
+
+  @media (max-width:880px){
+    .kpi-row{grid-template-columns:repeat(2,1fr);}
+    .grid{grid-template-columns:1fr;}
+    .wrap{padding:0 14px 40px;}
+    .hero-inner{padding:28px 16px 24px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <p class="eyebrow">Агроотчёт · Январь–Июнь 2026</p>
+    <h1>Дашборд продаж</h1>
+    <p class="hero-sub">Семена, генетика, кормовые добавки и оборудование — 59 клиентов, 11 менеджеров, 3 юр. лица. Данные нормализованы (объединены дублирующиеся написания отделов и поставщиков).</p>
+
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="label">Отгрузка</div>
+        <div class="value" id="kpi-ship">—</div>
+      </div>
+      <div class="kpi good">
+        <div class="label">Оплачено</div>
+        <div class="value" id="kpi-paid">—</div>
+        <div class="delta" id="kpi-paid-pct">—</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Задолженность всего</div>
+        <div class="value" id="kpi-debt-total">—</div>
+        <div class="delta" id="kpi-debt-total-pct">—</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Текущая задолж.</div>
+        <div class="value" id="kpi-current">—</div>
+      </div>
+      <div class="kpi danger">
+        <div class="label">Просрочка (ПДЗ)</div>
+        <div class="value" id="kpi-pdz">—</div>
+        <div class="delta" id="kpi-pdz-pct">—</div>
+      </div>
+    </div>
+
+    <div class="harvest">
+      <div class="harvest-label"><span>Сбор урожая оплат — структура отгрузки</span><span id="harvest-total">—</span></div>
+      <div class="harvest-track">
+        <div class="seg paid" id="seg-paid"></div>
+        <div class="seg current" id="seg-current"></div>
+        <div class="seg pdz" id="seg-pdz"></div>
+      </div>
+      <div class="harvest-legend">
+        <span><span class="dot paid"></span>Оплачено</span>
+        <span><span class="dot current"></span>Текущая (не просрочена)</span>
+        <span><span class="dot pdz"></span>ПДЗ (просрочена)</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="filters" id="filters">
+    <span class="group-label">Год</span>
+    <select id="f-year"><option value="all">Все</option></select>
+    <span class="group-label">Месяц</span>
+    <div id="month-pills"></div>
+    <span class="group-label">Юр. лицо</span>
+    <select id="f-legal"><option value="all">Все</option></select>
+    <span class="group-label">Отдел</span>
+    <select id="f-dept"><option value="all">Все</option></select>
+    <span class="group-label">Менеджер</span>
+    <select id="f-manager"><option value="all">Все</option></select>
+    <button class="reset-btn" id="reset-btn">Сбросить</button>
+  </div>
+
+  <div class="grid wide">
+    <div class="card">
+      <h3>Динамика по месяцам</h3>
+      <div class="sub">Отгрузка (столбцы) и оплата (линия), ₽</div>
+      <div class="chart-box tall"><canvas id="chart-monthly"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Отгрузка по отделам</h3>
+      <div class="sub">Кто формирует выручку</div>
+      <div class="chart-box"><canvas id="chart-dept"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>ПДЗ по отделам</h3>
+      <div class="sub">Где сосредоточен риск просрочки</div>
+      <div class="chart-box"><canvas id="chart-pdz-dept"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Топ менеджеров</h3>
+      <div class="sub">По сумме отгрузки</div>
+      <div class="chart-box"><canvas id="chart-manager"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Топ групп товара</h3>
+      <div class="sub">По сумме отгрузки</div>
+      <div class="chart-box"><canvas id="chart-product"></canvas></div>
+    </div>
+  </div>
+
+  <div class="section-title">Менеджеры и отделы — динамика по месяцам<span class="tag">вклад каждого + тренд янв→июн</span></div>
+
+  <div class="grid wide">
+    <div class="card">
+      <h3>Продажи по менеджерам по месяцам</h3>
+      <div class="sub">Столбцы — отгрузка за месяц с разбивкой по менеджерам (стек)</div>
+      <div class="chart-box tall"><canvas id="chart-manager-month"></canvas></div>
+      <table style="margin-top:16px;">
+        <thead><tr><th>Менеджер</th><th class="num">Итого, ₽</th><th class="num">Доля</th><th class="num">Тренд</th></tr></thead>
+        <tbody id="manager-month-legend"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid wide">
+    <div class="card">
+      <h3>Продажи по отделам по месяцам</h3>
+      <div class="sub">Столбцы — отгрузка за месяц с разбивкой по отделам (стек)</div>
+      <div class="chart-box tall"><canvas id="chart-dept-month"></canvas></div>
+      <table style="margin-top:16px;">
+        <thead><tr><th>Отдел</th><th class="num">Итого, ₽</th><th class="num">Доля</th><th class="num">Тренд</th></tr></thead>
+        <tbody id="dept-month-legend"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid wide">
+    <div class="card">
+      <h3>Топ-10 клиентов</h3>
+      <div class="sub">По сумме отгрузки</div>
+      <div class="chart-box tall"><canvas id="chart-client"></canvas></div>
+    </div>
+  </div>
+
+  <div class="section-title">Задолженность<span class="tag">рейтинг от большей к меньшей · не зависит от месяца, реагирует на фильтры юр.лица/отдела/менеджера, кроме КЗ</span></div>
+
+  <div class="grid wide">
+    <div class="card">
+      <h3>ДЗ основные договора<span class="total-tag" id="dz-total">—</span></h3>
+      <div class="sub">Клиенты без признака «Прямые договора по генетике», по убыванию долга · топ-15 на графике</div>
+      <div class="chart-box" style="height:420px;"><canvas id="chart-dz"></canvas></div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>#</th><th>Клиент</th><th class="num">Долг, ₽</th><th class="num">Доля</th></tr></thead>
+          <tbody id="dz-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid wide">
+    <div class="card">
+      <h3>ДЗ прямые договора (Генетика · Заречье)<span class="total-tag" id="dzdirect-total">—</span></h3>
+      <div class="sub">Подмножество ДЗ по прямым договорам генетики, по убыванию</div>
+      <div class="chart-box" style="height:320px;"><canvas id="chart-dz-direct"></canvas></div>
+      <table>
+        <thead><tr><th>#</th><th>Клиент</th><th class="num">Долг, ₽</th><th class="num">Доля</th></tr></thead>
+        <tbody id="dzdirect-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid wide">
+    <div class="card">
+      <h3>Кредиторская задолженность (КЗ)<span class="total-tag" id="kz-total">—</span></h3>
+      <div class="sub">Наш долг поставщикам, по убыванию · срез на 18.06.2026, источник — вкладка «КЗ»</div>
+      <div class="chart-box" style="height:300px;"><canvas id="chart-kz"></canvas></div>
+      <table>
+        <thead><tr><th>#</th><th>Поставщик</th><th class="num">Долг, ₽</th><th class="num">Доля</th></tr></thead>
+        <tbody id="kz-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid wide">
+    <div class="card">
+      <h3>Клиенты с просроченной задолженностью</h3>
+      <div class="sub">Сортировка по сумме ПДЗ, топ-15</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Клиент</th><th>Отдел</th><th>Менеджер</th>
+            <th class="num">Отгрузка</th><th class="num">ПДЗ</th><th class="num">Макс. дней просрочки</th><th>Риск</th>
+          </tr>
+        </thead>
+        <tbody id="overdue-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    <p><strong>Примечания по данным:</strong> объединены варианты написания отделов и групп товара, приведены к единому регистру.</p>
+    <p>Поле «наличие документов» заполнено лишь в 193 строках из 1787 (~11%) — остальные не содержат отметки о подтверждающих документах. Рекомендуется уточнить у бухгалтерии, означает ли пропуск отсутствие документов или просто незаполненное поле.</p>
+    <p>Демо-версия. Данные обезличены, компании и суммы вымышленные, для иллюстрации функций дашборда.</p>
+  </footer>
+
+</div>
+
+<script>
+let RAW = [{"year": 2026, "month": 1, "date": "2026-01-07", "legal": "СК", "dept": "Кормление", "manager": "Рустам", "client": "Дальняя Слобода ООО", "supplier": "Урожайный", "group": "и-сак", "product": "И-Сак (мешки 25 кг)", "ship": 368750, "debt": 0, "overdue_days": -4.0, "pdz": 0, "paid": 368750, "doc": "да", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-07", "legal": "СК", "dept": "Кормление", "manager": "Рустам", "client": "Дальняя Слобода ООО", "supplier": "Урожайный", "group": "микосорб", "product": "Микосорб (мешки 25 кг)", "ship": 151350, "debt": 0, "overdue_days": -4.0, "pdz": 0, "paid": 151350, "doc": "да", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-07", "legal": "СК", "dept": "Кормление", "manager": "Рустам", "client": "Дальняя Слобода ООО", "supplier": "Урожайный", "group": "оптиген", "product": "Оптиген II (рф) 25кг", "ship": 956450, "debt": 0, "overdue_days": -4.0, "pdz": 0, "paid": 956450, "doc": "да", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-12", "legal": "СК", "dept": "Оборудование", "manager": "Эльвира", "client": "Дальний Плес ООО АФ", "supplier": NaN, "group": NaN, "product": "Электронный модуль счетчика молока ISS 05 (SMT)/ Swiftflo commander", "ship": 181100, "debt": 181100, "overdue_days": 127.0, "pdz": 181100, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-13", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO15100 MYSTIC традиционное", "ship": 109400, "debt": 0, "overdue_days": 34.0, "pdz": 0, "paid": 109400, "doc": "да", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-13", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO14226 ROME традиционное", "ship": 118450, "debt": 0, "overdue_days": 34.0, "pdz": 0, "paid": 118450, "doc": "да", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-13", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO15833 DEADPOOL традиционное", "ship": 142700, "debt": 0, "overdue_days": 34.0, "pdz": 0, "paid": 142700, "doc": "да", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-13", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 3400, "debt": 0, "overdue_days": 34.0, "pdz": 0, "paid": 3400, "doc": "да", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-15", "legal": "СК", "dept": "Кормление", "manager": "Рустам", "client": "Дальняя Слобода ООО", "supplier": "Урожайный", "group": "и-сак", "product": "И-Сак (мешки 25 кг)", "ship": 396300, "debt": 0, "overdue_days": -5.0, "pdz": 0, "paid": 396300, "doc": "да", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-15", "legal": "СК", "dept": "Кормление", "manager": "Рустам", "client": "Дальняя Слобода ООО", "supplier": "Урожайный", "group": "микосорб", "product": "Микосорб (мешки 25 кг)", "ship": 569650, "debt": 0, "overdue_days": -5.0, "pdz": 0, "paid": 569650, "doc": "да", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-15", "legal": "СК", "dept": "Кормление", "manager": "Рустам", "client": "Дальняя Слобода ООО", "supplier": "Урожайный", "group": "оптиген", "product": "Оптиген II (рф) 25кг", "ship": 759000, "debt": 0, "overdue_days": -5.0, "pdz": 0, "paid": 759000, "doc": "да", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-16", "legal": "СК", "dept": "Кормление", "manager": "Наиль", "client": "Летний Стан ООО", "supplier": "Урожайный", "group": "и-сак", "product": "И-Сак (мешки 25 кг)", "ship": 130150, "debt": 0, "overdue_days": 5.0, "pdz": 0, "paid": 130150, "doc": "да", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-16", "legal": "СК", "dept": "Кормление", "manager": "Наиль", "client": "Ясная Заря ООО", "supplier": "Урожайный", "group": "и-сак", "product": "И-Сак (мешки 25 кг)", "ship": 98150, "debt": 0, "overdue_days": 11.0, "pdz": 0, "paid": 98150, "doc": "да", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-20", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Обрезчик соломинок ОСП-01, ТУ BY 300491734/024-2020", "ship": 1550, "debt": 0, "overdue_days": -12.0, "pdz": 0, "paid": 1550, "doc": "да", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-21", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Молочные Реки ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO17906 RIPLEY традиционное", "ship": 109550, "debt": 0, "overdue_days": 1.0, "pdz": 0, "paid": 109550, "doc": "да", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-21", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Молочные Реки ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO17789 SUNFIRE традиционное", "ship": 114750, "debt": 0, "overdue_days": 64.0, "pdz": 0, "paid": 114750, "doc": "да", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-21", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Молочные Реки ООО", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 3400, "debt": 0, "overdue_days": 64.0, "pdz": 0, "paid": 3400, "doc": "да", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-26", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "АГРОФИРМА ИЗУМРУДНЫЙ КРАЙ ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO16012 SCUBA традиционное", "ship": 151150, "debt": 0, "overdue_days": -4.0, "pdz": 0, "paid": 151150, "doc": "да", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-26", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Красный Яр ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO16798 HAMLIN традиционное", "ship": 150400, "debt": 0, "overdue_days": 9.0, "pdz": 0, "paid": 150400, "doc": "да", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-26", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Красный Яр ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO15100 MYSTIC традиционное", "ship": 277450, "debt": 0, "overdue_days": 9.0, "pdz": 0, "paid": 277450, "doc": "да", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-27", "legal": "СК", "dept": "Оборудование", "manager": "Эльвира", "client": "Дальний Плес ООО АФ", "supplier": "Прочее", "group": NaN, "product": "Зап.части", "ship": 1056600, "debt": 1056600, "overdue_days": 142.0, "pdz": 1056600, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-28", "legal": "СК", "dept": "Кормление", "manager": "Наиль", "client": "АГРОФИРМА РЕЧНЫЕ ДАЛИ", "supplier": "Верный Путь ООО", "group": "фарматан", "product": "ФАРМАТАН (П), мешок 25 кг", "ship": 263250, "debt": 0, "overdue_days": 11.0, "pdz": 0, "paid": 263250, "doc": "да", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-28", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Тёплый Край ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO16423 TAFFER традиционное", "ship": 201250, "debt": 0, "overdue_days": 49.0, "pdz": 0, "paid": 201250, "doc": "", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-28", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Тёплый Край ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO15926 VAN GOGH традиционное", "ship": 54400, "debt": 0, "overdue_days": 65.0, "pdz": 0, "paid": 54400, "doc": "", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-28", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Тёплый Край ООО", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 5400, "debt": 0, "overdue_days": 65.0, "pdz": 0, "paid": 5400, "doc": "", "direct": false}, {"year": 2026, "month": 1, "date": "2026-01-30", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "Рябиновый Сад СПК (КОЛХОЗ)", "supplier": "Прогресс", "group": "сорго-суданка", "product": "Сорго-суданковый гибрид Нутритоп Стар упак 20 кг", "ship": 3399650, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 3399650, "doc": "", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-02", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 7900, "debt": 0, "overdue_days": -13.0, "pdz": 0, "paid": 7900, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-02", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Нож для соломинок MiniCutter", "ship": 3150, "debt": 0, "overdue_days": -13.0, "pdz": 0, "paid": 3150, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-09", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Родной Край СХПК", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO16215 CONSPIRACY традиционное", "ship": 127200, "debt": 0, "overdue_days": -13.0, "pdz": 0, "paid": 127200, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-09", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Родной Край СХПК", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO15233 MILKY традиционное", "ship": 131300, "debt": 0, "overdue_days": -13.0, "pdz": 0, "paid": 131300, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-09", "legal": "СК", "dept": "Оборудование", "manager": "Эльвира", "client": "Дальний Плес ООО АФ", "supplier": NaN, "group": "зап части", "product": "Зап.части", "ship": 67250, "debt": 67250, "overdue_days": 129.0, "pdz": 67250, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-10", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Сельский Двор ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO16416 HOLISTIC-SEX сексированное", "ship": 282050, "debt": 0, "overdue_days": 30.0, "pdz": 0, "paid": 282050, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-10", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Сельский Двор ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO16469 TRUBADOR-SEX сексированное", "ship": 262450, "debt": 0, "overdue_days": 37.0, "pdz": 0, "paid": 262450, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-12", "legal": "СК", "dept": "Кормление", "manager": "Рустам", "client": "АГРОФИРМА БОГАТЫЙ ЛУГ", "supplier": "Сосновый Бор ООО", "group": "Премиксы", "product": "Премикс П 60-1(1%)/17567", "ship": 700400, "debt": 0, "overdue_days": 5.0, "pdz": 0, "paid": 700400, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-16", "legal": "СК", "dept": "Генетика", "manager": "Рустам", "client": "Светлый Дол ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "005563, Санитарная рубашка упаковка х 80шт", "ship": 114700, "debt": 0, "overdue_days": 2.0, "pdz": 0, "paid": 114700, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-16", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Вешние Воды ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO15840 CASABLANCA традиционное", "ship": 71750, "debt": 0, "overdue_days": -12.0, "pdz": 0, "paid": 71750, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-16", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Вешние Воды ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO17389 FUTURIST-PP традиционное", "ship": 127100, "debt": 0, "overdue_days": -12.0, "pdz": 0, "paid": 127100, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-16", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Вешние Воды ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO16469 TRUBADOR-SEX сексированное", "ship": 102800, "debt": 0, "overdue_days": -12.0, "pdz": 0, "paid": 102800, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-16", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Вешние Воды ООО", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 1900, "debt": 0, "overdue_days": -12.0, "pdz": 0, "paid": 1900, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-18", "legal": "СК", "dept": "Кормление", "manager": "Рустам", "client": "АГРОФИРМА БОГАТЫЙ ЛУГ", "supplier": NaN, "group": "и-сак", "product": "И-Сак (мешки 25 кг)", "ship": 645050, "debt": 0, "overdue_days": 7.0, "pdz": 0, "paid": 645050, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-18", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "АГРОФИРМА ИЗУМРУДНЫЙ КРАЙ ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO17162 HALIANT-P традиционное", "ship": 33700, "debt": 0, "overdue_days": 6.0, "pdz": 0, "paid": 33700, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-18", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "АГРОФИРМА ИЗУМРУДНЫЙ КРАЙ ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO17318 EPHEDRA традиционное", "ship": 207350, "debt": 0, "overdue_days": 6.0, "pdz": 0, "paid": 207350, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-19", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Тёплый Край ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO17698 PARO традиционное", "ship": 82650, "debt": 0, "overdue_days": 43.0, "pdz": 0, "paid": 82650, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-19", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Тёплый Край ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO15926 VAN GOGH традиционное", "ship": 69100, "debt": 0, "overdue_days": 43.0, "pdz": 0, "paid": 69100, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-19", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Тёплый Край ООО", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 3850, "debt": 0, "overdue_days": 43.0, "pdz": 0, "paid": 3850, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-20", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Сельский Двор ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO16445 HOLLEY традиционное", "ship": 112000, "debt": 0, "overdue_days": 49.0, "pdz": 0, "paid": 112000, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-20", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Сельский Двор ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO16650 TONKA традиционное", "ship": 132550, "debt": 0, "overdue_days": 69.0, "pdz": 0, "paid": 132550, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-20", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Сельский Двор ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO15575 NEWPORT традиционное", "ship": 96950, "debt": 0, "overdue_days": 97.0, "pdz": 0, "paid": 96950, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-20", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Сельский Двор ООО", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 9000, "debt": 0, "overdue_days": 97.0, "pdz": 0, "paid": 9000, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-24", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007JE01990 BAR CAFE традиционное", "ship": 70250, "debt": 0, "overdue_days": 27.0, "pdz": 0, "paid": 70250, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-24", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007JE01963 KASTLE традиционное", "ship": 63750, "debt": 0, "overdue_days": 27.0, "pdz": 0, "paid": 63750, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-24", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Сельский Двор ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO16137 GUARDIAN традиционное", "ship": 107500, "debt": 0, "overdue_days": 93.0, "pdz": 0, "paid": 107500, "doc": "да", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-24", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дубравное ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO17698 PARO традиционное", "ship": 69650, "debt": 0, "overdue_days": 2.0, "pdz": 0, "paid": 69650, "doc": "", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-24", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дубравное ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO17613 SUN MEERKAT традиционное", "ship": 176150, "debt": 0, "overdue_days": 85.0, "pdz": 0, "paid": 176150, "doc": "", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-24", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дубравное ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO17803 SERVANT традиционное", "ship": 124050, "debt": 0, "overdue_days": 85.0, "pdz": 0, "paid": 124050, "doc": "", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-24", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дубравное ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO17906 RIPLEY традиционное", "ship": 185850, "debt": 106900, "overdue_days": 100.0, "pdz": 106900, "paid": 78950, "doc": "", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-24", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дубравное ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO17789 SUNFIRE традиционное", "ship": 113350, "debt": 113350, "overdue_days": 100.0, "pdz": 113350, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-24", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дубравное ООО", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 10150, "debt": 10150, "overdue_days": 100.0, "pdz": 10150, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 2, "date": "2026-02-26", "legal": "СК", "dept": "Кормление", "manager": "Наиль", "client": "Тёплый", "supplier": "Медовая Поляна ООО", "group": "эндофорс", "product": "ЭНДОФОРС Ж (2л)", "ship": 95400, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 95400, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-03", "legal": "СК", "dept": "Кормление", "manager": "Рустам", "client": "Дальняя Слобода ООО", "supplier": "Урожайный", "group": "микосорб", "product": "Микосорб (мешки 25 кг)", "ship": 317650, "debt": 0, "overdue_days": -1.0, "pdz": 0, "paid": 317650, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-03", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Тёплый", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO16992 DUN традиционное", "ship": 266500, "debt": 0, "overdue_days": -329.0, "pdz": 0, "paid": 266500, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-03", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Тёплый", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO16222 HARPED традиционное", "ship": 214050, "debt": 126450, "overdue_days": 93.0, "pdz": 126450, "paid": 87600, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-03", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Тёплый", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO16313 ROSADO традиционное", "ship": 180700, "debt": 180700, "overdue_days": 93.0, "pdz": 180700, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-04", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Медовый Спас СПССК", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO16651 SNAPPY-SEX сексированное", "ship": 50700, "debt": 0, "overdue_days": -5.0, "pdz": 0, "paid": 50700, "doc": "", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-04", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Медовый Спас СПССК", "supplier": "Заречье", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 1050, "debt": 0, "overdue_days": -5.0, "pdz": 0, "paid": 1050, "doc": "", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-05", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Тёплый Край ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO16203 TUBES традиционное", "ship": 113350, "debt": 0, "overdue_days": 71.0, "pdz": 0, "paid": 113350, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-05", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Тёплый Край ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO16215 CONSPIRACY традиционное", "ship": 91550, "debt": 0, "overdue_days": 71.0, "pdz": 0, "paid": 91550, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-06", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Тёплый Стан ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014НО18110 REFUTE традиционное", "ship": 158300, "debt": 0, "overdue_days": 19.0, "pdz": 0, "paid": 158300, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-06", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Тёплый Стан ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014НО17589 SACK традиционное", "ship": 165350, "debt": 0, "overdue_days": 19.0, "pdz": 0, "paid": 165350, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-06", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Тёплый Стан ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014НО17453 SERRANO-ET традиционное", "ship": 194700, "debt": 0, "overdue_days": 19.0, "pdz": 0, "paid": 194700, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-06", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Тёплый Стан ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007НО17697 POWERED традиционное", "ship": 256750, "debt": 240800, "overdue_days": 74.0, "pdz": 240800, "paid": 15950, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-06", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Тёплый Стан ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014НО17260 HOEDOWN традиционное", "ship": 353600, "debt": 353600, "overdue_days": 74.0, "pdz": 353600, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-06", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Тёплый Стан ООО", "supplier": "Заречье", "group": "доп.материалы", "product": "Чехол непрорезанный для катетера осеменения КРС (20уп/2000кор)", "ship": 11350, "debt": 11350, "overdue_days": 74.0, "pdz": 11350, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-06", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Тёплый Стан ООО", "supplier": "Заречье", "group": "доп.материалы", "product": "005563, Санитарная рубашка упаковка х 80шт", "ship": 15500, "debt": 15500, "overdue_days": 74.0, "pdz": 15500, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-06", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Тёплый Стан ООО", "supplier": "Заречье", "group": "доп.материалы", "product": "Перчатка ветеринарная с наплечником", "ship": 3850, "debt": 3850, "overdue_days": 74.0, "pdz": 3850, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-06", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Тёплый Стан ООО", "supplier": "Заречье", "group": "доп.материалы", "product": "Перчатка И.О.", "ship": 6950, "debt": 6950, "overdue_days": 74.0, "pdz": 6950, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-06", "legal": "МТ", "dept": "Генетика", "manager": "Диана", "client": "Тёплый Стан ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 914500, "debt": 0, "overdue_days": 16.0, "pdz": 0, "paid": 914500, "doc": "", "direct": true}, {"year": 2026, "month": 3, "date": "2026-03-10", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Родной Край СХПК", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO15831 EAST традиционное", "ship": 309950, "debt": 0, "overdue_days": -11.0, "pdz": 0, "paid": 309950, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-10", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Родной Край СХПК", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO17405 LUCKYCHARM традиционное", "ship": 317600, "debt": 0, "overdue_days": -11.0, "pdz": 0, "paid": 317600, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-10", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Родной Край СХПК", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO15420 PORTER традиционное", "ship": 196200, "debt": 0, "overdue_days": -11.0, "pdz": 0, "paid": 196200, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-12", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Красный Яр ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO15100 MYSTIC традиционное", "ship": 295750, "debt": 0, "overdue_days": 19.0, "pdz": 0, "paid": 295750, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-16", "legal": "МТ", "dept": "Генетика", "manager": "Марсель", "client": "Молочные Реки ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 632300, "debt": 0, "overdue_days": 44.0, "pdz": 0, "paid": 632300, "doc": "да", "direct": true}, {"year": 2026, "month": 3, "date": "2026-03-16", "legal": "МТ", "dept": "Генетика", "manager": "Марсель", "client": "Дубравное ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 914200, "debt": 914200, "overdue_days": 64.0, "pdz": 914200, "paid": 0, "doc": "да", "direct": true}, {"year": 2026, "month": 3, "date": "2026-03-16", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Молочные Реки ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO17906 RIPLEY традиционное", "ship": 105900, "debt": 0, "overdue_days": 36.0, "pdz": 0, "paid": 105900, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-16", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Молочные Реки ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO17789 SUNFIRE традиционное", "ship": 123300, "debt": 0, "overdue_days": 36.0, "pdz": 0, "paid": 123300, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-16", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Молочные Реки ООО", "supplier": "Заречье", "group": "семя", "product": "Азот жидкий ГОСТ 9293-74", "ship": 3000, "debt": 0, "overdue_days": 36.0, "pdz": 0, "paid": 3000, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-16", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дубравное ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO17803 SERVANT традиционное", "ship": 305300, "debt": 305300, "overdue_days": 80.0, "pdz": 305300, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-16", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дубравное ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO17906 RIPLEY традиционное", "ship": 47850, "debt": 47850, "overdue_days": 80.0, "pdz": 47850, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-16", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дубравное ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO17789 SUNFIRE традиционное", "ship": 47150, "debt": 47150, "overdue_days": 80.0, "pdz": 47150, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-16", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дубравное ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO17066 LAPENO традиционное", "ship": 111850, "debt": 111850, "overdue_days": 80.0, "pdz": 111850, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-17", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальний Плес ООО АФ", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007НО17697 POWERED традиционное", "ship": 193900, "debt": 138450, "overdue_days": 63.0, "pdz": 138450, "paid": 55450, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-17", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальний Плес ООО АФ", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO17066 LAPENO традиционное", "ship": 140700, "debt": 140700, "overdue_days": 63.0, "pdz": 140700, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-17", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "АГРОФИРМА НИВА ПЛЮС ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007НО17697 POWERED традиционное", "ship": 401350, "debt": 0, "overdue_days": 46.0, "pdz": 0, "paid": 401350, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-17", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "АГРОФИРМА НИВА ПЛЮС ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO17066 LAPENO традиционное", "ship": 286550, "debt": 137150, "overdue_days": 63.0, "pdz": 137150, "paid": 149450, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-18", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Тёплый Край ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO16203 TUBES традиционное", "ship": 159750, "debt": 0, "overdue_days": 58.0, "pdz": 0, "paid": 159750, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-18", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Тёплый Край ООО", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 4400, "debt": 0, "overdue_days": 58.0, "pdz": 0, "paid": 4400, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-23", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Родной Край СХПК", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO16469 TRUBADOR-SEX сексированное", "ship": 208800, "debt": 0, "overdue_days": -11.0, "pdz": 0, "paid": 208800, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-23", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Родной Край СХПК", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO16651 SNAPPY-SEX сексированное", "ship": 220950, "debt": 0, "overdue_days": -11.0, "pdz": 0, "paid": 220950, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-23", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Родной Край СХПК", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO16651 SNAPPY-SEX сексированное", "ship": 102700, "debt": 0, "overdue_days": -11.0, "pdz": 0, "paid": 102700, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-24", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Приволье ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO15522 REV традиционное", "ship": 280300, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 280300, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-24", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Приволье ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007JE007HO16363 JAILBREAK традиционное", "ship": 320950, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 320950, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-24", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Приволье ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO16469 TRUBADOR-SEX сексированное", "ship": 293450, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 293450, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-24", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Приволье ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO15255 PRIMEТIME-SEX сексированное", "ship": 306550, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 306550, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-25", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "АГРОФИРМА ЗЕМЛЯНИЧНАЯ ПОЛЯНА ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO17803 SERVANT традиционное", "ship": 112600, "debt": 0, "overdue_days": 21.0, "pdz": 0, "paid": 112600, "doc": "", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-25", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "АГРОФИРМА ЗЕМЛЯНИЧНАЯ ПОЛЯНА ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO17613 SUN MEERKAT традиционное", "ship": 35800, "debt": 0, "overdue_days": 21.0, "pdz": 0, "paid": 35800, "doc": "", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-25", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "АГРОФИРМА ЗЕМЛЯНИЧНАЯ ПОЛЯНА ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO17906 RIPLEY традиционное", "ship": 109200, "debt": 0, "overdue_days": 27.0, "pdz": 0, "paid": 109200, "doc": "", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-26", "legal": "СК", "dept": "Растениеводство", "manager": "Алсу", "client": "АО \"Ясный Восход\"", "supplier": "Гранное", "group": "сорго-суданка", "product": "Сорго-суданский гибрид НУТРИТОП СТАР", "ship": 1510650, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 1510650, "doc": "", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-27", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Овсяный Край ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014НО13666 DELROY традиционное", "ship": 69550, "debt": 69550, "overdue_days": 69.0, "pdz": 69550, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-27", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Овсяный Край ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO14226 ROME традиционное", "ship": 124450, "debt": 124450, "overdue_days": 69.0, "pdz": 124450, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-30", "legal": "СК", "dept": "Кормление", "manager": "Алсу", "client": "АГРОФИРМА ТИХИЙ ПЛЁС ООО", "supplier": "Раздолье ООО", "group": "дезинфекция", "product": "DUTRIROCK пудра дезинфицирующая (20кг)", "ship": 180750, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 180750, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-30", "legal": "СК", "dept": "Кормление", "manager": "Рустам", "client": "Малиновый Дол СХПК", "supplier": "Раздолье ООО", "group": "дезинфекция", "product": "DUTRIROCK пудра дезинфицирующая (20кг)", "ship": 213600, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 213600, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-30", "legal": "СК", "dept": "Кормление", "manager": "Рустам", "client": "Малиновый Дол СХПК", "supplier": "Раздолье ООО", "group": "дезинфекция", "product": "DUTRION шип. таблетки, 2,5 кг - Средство дезинфицирующее (150л мат.р-р)", "ship": 157950, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 157950, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-31", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "Летний Стан ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO15033 BOLD SEX сексированное", "ship": 207900, "debt": 77950, "overdue_days": 65.0, "pdz": 77950, "paid": 129950, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-31", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "ИП Глава крестьянского (фермерского) хозяйства Кузнецов Сергей Иванович", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014НО17453 SERRANO-ET традиционное", "ship": 106950, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 106950, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-31", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "ИП Глава крестьянского (фермерского) хозяйства Кузнецов Сергей Иванович", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014НО17260 HOEDOWN традиционное", "ship": 54550, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 54550, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-31", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "ИП Глава крестьянского (фермерского) хозяйства Кузнецов Сергей Иванович", "supplier": "Прочее", "group": "доп.материалы", "product": "005563, Санитарная рубашка упаковка х 80шт", "ship": 7600, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 7600, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-31", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "ИП Глава крестьянского (фермерского) хозяйства Кузнецов Сергей Иванович", "supplier": "Прочее", "group": "доп.материалы", "product": "Чехол непрорезанный для катетера осеменения КРС (20уп/2000кор)", "ship": 1250, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 1250, "doc": "да", "direct": false}, {"year": 2026, "month": 3, "date": "2026-03-31", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "ИП Глава крестьянского (фермерского) хозяйства Кузнецов Сергей Иванович", "supplier": "Прочее", "group": "доп.материалы", "product": "Перчатка И.О.", "ship": 1350, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 1350, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-01", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "Утренний Свет ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO15255 PRIMEТIME-SEX сексированное", "ship": 128450, "debt": 45600, "overdue_days": 64.0, "pdz": 45600, "paid": 82850, "doc": "", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-01", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "Утренний Свет ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014НО13738 EUREKA традиционное", "ship": 47900, "debt": 47900, "overdue_days": 64.0, "pdz": 47900, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-03", "legal": "МТ", "dept": "Генетика", "manager": "Марсель", "client": "Заря Востока ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 2927300, "debt": 0, "overdue_days": -19.0, "pdz": 0, "paid": 2927300, "doc": "", "direct": true}, {"year": 2026, "month": 4, "date": "2026-04-03", "legal": "МТ", "dept": "Генетика", "manager": "Марсель", "client": "АГРОФИРМА ЗЕМЛЯНИЧНАЯ ПОЛЯНА ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 361450, "debt": 0, "overdue_days": 26.0, "pdz": 0, "paid": 361450, "doc": "", "direct": true}, {"year": 2026, "month": 4, "date": "2026-04-03", "legal": "МТ", "dept": "Генетика", "manager": "Диана", "client": "Отрадное ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 218350, "debt": 218350, "overdue_days": 46.0, "pdz": 218350, "paid": 0, "doc": "", "direct": true}, {"year": 2026, "month": 4, "date": "2026-04-03", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Сельский Двор ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO18109 SHAFT традиционное", "ship": 327600, "debt": 189250, "overdue_days": 46.0, "pdz": 189250, "paid": 138350, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-03", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Сельский Двор ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO15962 LEGO традиционное", "ship": 39450, "debt": 39450, "overdue_days": 46.0, "pdz": 39450, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-03", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Сельский Двор ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO15743 GALLA традиционное", "ship": 226000, "debt": 226000, "overdue_days": 46.0, "pdz": 226000, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-03", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Сельский Двор ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO16416 HOLISTIC-SEX сексированное", "ship": 260350, "debt": 260350, "overdue_days": 46.0, "pdz": 260350, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-03", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Сельский Двор ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Чехол непрорезанный для катетера осеменения КРС (20уп/2000кор)", "ship": 7900, "debt": 7900, "overdue_days": 46.0, "pdz": 7900, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-03", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Сельский Двор ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Перчатка И.О.", "ship": 4600, "debt": 4600, "overdue_days": 46.0, "pdz": 4600, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-03", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Сельский Двор ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Перчатка ветеринарная с наплечником", "ship": 2250, "debt": 2250, "overdue_days": 46.0, "pdz": 2250, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-03", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Сельский Двор ООО", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 3300, "debt": 3300, "overdue_days": 46.0, "pdz": 3300, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-03", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Вольный Луг СХПК", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO18109 SHAFT традиционное", "ship": 78900, "debt": 0, "overdue_days": -30.0, "pdz": 0, "paid": 78900, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-03", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Вольный Луг СХПК", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO15962 LEGO традиционное", "ship": 138550, "debt": 0, "overdue_days": -30.0, "pdz": 0, "paid": 138550, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-03", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Вольный Луг СХПК", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO15743 GALLA традиционное", "ship": 92950, "debt": 0, "overdue_days": -30.0, "pdz": 0, "paid": 92950, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-03", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Вольный Луг СХПК", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO17318 EPHEDRA традиционное", "ship": 38250, "debt": 0, "overdue_days": -30.0, "pdz": 0, "paid": 38250, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-03", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Вольный Луг СХПК", "supplier": "Прочее", "group": "доп.материалы", "product": "Чехол непрорезанный для катетера осеменения КРС (20уп/2000кор)", "ship": 4700, "debt": 0, "overdue_days": -30.0, "pdz": 0, "paid": 4700, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-03", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Вольный Луг СХПК", "supplier": "Прочее", "group": "доп.материалы", "product": "Перчатка И.О.", "ship": 2400, "debt": 0, "overdue_days": -30.0, "pdz": 0, "paid": 2400, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-03", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Вольный Луг СХПК", "supplier": "Прочее", "group": "доп.материалы", "product": "Перчатка ветеринарная с наплечником", "ship": 2200, "debt": 0, "overdue_days": -30.0, "pdz": 0, "paid": 2200, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-03", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Вольный Луг СХПК", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 2950, "debt": 0, "overdue_days": -30.0, "pdz": 0, "paid": 2950, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-06", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO16215 CONSPIRACY традиционное", "ship": 80300, "debt": 0, "overdue_days": 49.0, "pdz": 0, "paid": 80300, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-06", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO15127 SPECIAL традиционное", "ship": 93800, "debt": 0, "overdue_days": 49.0, "pdz": 0, "paid": 93800, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-06", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO15840 CASABLANCA традиционное", "ship": 58800, "debt": 0, "overdue_days": 49.0, "pdz": 0, "paid": 58800, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-06", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014НО13666 DELROY традиционное", "ship": 91500, "debt": 0, "overdue_days": 49.0, "pdz": 0, "paid": 91500, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-06", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Заречье", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 9800, "debt": 0, "overdue_days": 49.0, "pdz": 0, "paid": 9800, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-06", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Родник ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014НО17453 SERRANO-ET традиционное", "ship": 162900, "debt": 0, "overdue_days": -3.0, "pdz": 0, "paid": 162900, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-06", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Родник ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO17672 SEWARD традиционное", "ship": 104950, "debt": 0, "overdue_days": -3.0, "pdz": 0, "paid": 104950, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-06", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Родник ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO17434 PATRON традиционное", "ship": 99700, "debt": 0, "overdue_days": -3.0, "pdz": 0, "paid": 99700, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-06", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Родник ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "005563, Санитарная рубашка упаковка х 80шт", "ship": 15600, "debt": 0, "overdue_days": -3.0, "pdz": 0, "paid": 15600, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-06", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "АГРОФИРМА ЗЕМЛЯНИЧНАЯ ПОЛЯНА ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO17587 QUINTAVIOUS традиционное", "ship": 202150, "debt": 156400, "overdue_days": 59.0, "pdz": 156400, "paid": 45750, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-07", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Медовый Спас СПССК", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO16469 TRUBADOR-SEX сексированное", "ship": 47700, "debt": 0, "overdue_days": 6.0, "pdz": 0, "paid": 47700, "doc": "", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-08", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "АГРОФИРМА ИЗУМРУДНЫЙ КРАЙ ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO15926 VAN GOGH традиционное", "ship": 194500, "debt": 0, "overdue_days": 16.0, "pdz": 0, "paid": 194500, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-08", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "АГРОФИРМА ИЗУМРУДНЫЙ КРАЙ ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "005563, Санитарная рубашка упаковка х 80шт", "ship": 1500, "debt": 0, "overdue_days": 16.0, "pdz": 0, "paid": 1500, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-08", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "АГРОФИРМА КРЕПКИЙ ДВОР ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO14586 LYLE традиционное", "ship": 67100, "debt": 67100, "overdue_days": 41.0, "pdz": 67100, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-08", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "АГРОФИРМА КРЕПКИЙ ДВОР ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014НО13738 EUREKA традиционное", "ship": 45800, "debt": 45800, "overdue_days": 41.0, "pdz": 45800, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-08", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "АГРОФИРМА КРЕПКИЙ ДВОР ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO14436 BIG DOLLARS-SEX сексированное", "ship": 238350, "debt": 238350, "overdue_days": 41.0, "pdz": 238350, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-08", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "АГРОФИРМА КРЕПКИЙ ДВОР ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO16651 SNAPPY-SEX сексированное", "ship": 281450, "debt": 281450, "overdue_days": 41.0, "pdz": 281450, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-08", "legal": "МТ", "dept": "Генетика", "manager": "Диана", "client": "Согласие ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 505050, "debt": 0, "overdue_days": -32.0, "pdz": 0, "paid": 505050, "doc": "", "direct": true}, {"year": 2026, "month": 4, "date": "2026-04-08", "legal": "МТ", "dept": "Генетика", "manager": "Диана", "client": "Согласие ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 440050, "debt": 0, "overdue_days": -32.0, "pdz": 0, "paid": 440050, "doc": "", "direct": true}, {"year": 2026, "month": 4, "date": "2026-04-08", "legal": "МТ", "dept": "Генетика", "manager": "Диана", "client": "Родник ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 300950, "debt": 0, "overdue_days": -21.0, "pdz": 0, "paid": 300950, "doc": "", "direct": true}, {"year": 2026, "month": 4, "date": "2026-04-08", "legal": "МТ", "dept": "Генетика", "manager": "Диана", "client": "ИП Глава крестьянского (фермерского) хозяйства Кузнецов Сергей Иванович", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 55300, "debt": 0, "overdue_days": 37.0, "pdz": 0, "paid": 55300, "doc": "", "direct": true}, {"year": 2026, "month": 4, "date": "2026-04-08", "legal": "МТ", "dept": "Генетика", "manager": "Марсель", "client": "АГРОФИРМА ЗЕМЛЯНИЧНАЯ ПОЛЯНА ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 567650, "debt": 293400, "overdue_days": 41.0, "pdz": 293400, "paid": 274300, "doc": "да", "direct": true}, {"year": 2026, "month": 4, "date": "2026-04-13", "legal": "СК", "dept": "Генетика", "manager": "Рустам", "client": "Светлый Дол ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "005563, Санитарная рубашка упаковка х 80шт", "ship": 43450, "debt": 0, "overdue_days": 7.0, "pdz": 0, "paid": 43450, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-13", "legal": "СК", "dept": "Генетика", "manager": "Рустам", "client": "Светлый Дол ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Чехол непрорезанный для катетера осеменения КРС (20уп/2000кор)", "ship": 33250, "debt": 0, "overdue_days": 7.0, "pdz": 0, "paid": 33250, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-13", "legal": "СК", "dept": "Генетика", "manager": "Рустам", "client": "Светлый Дол ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Перчатки для осеменения VitaVet СУПЕРКОМФОРТ без наплечника, 25 мкм, 90 см, 100шт", "ship": 4000, "debt": 0, "overdue_days": 7.0, "pdz": 0, "paid": 4000, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-13", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Тёплый", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO16469 TRUBADOR-SEX сексированное", "ship": 113250, "debt": 113250, "overdue_days": 52.0, "pdz": 113250, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-13", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Тёплый", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO16651 SNAPPY-SEX сексированное", "ship": 153150, "debt": 153150, "overdue_days": 52.0, "pdz": 153150, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-14", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Родной Край СХПК", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO12999 BRENNAN традиционное", "ship": 285600, "debt": 0, "overdue_days": -1.0, "pdz": 0, "paid": 285600, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-14", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Родной Край СХПК", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO16012 SCUBA традиционное", "ship": 195850, "debt": 0, "overdue_days": -1.0, "pdz": 0, "paid": 195850, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-14", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Родной Край СХПК", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO15926 VAN GOGH традиционное", "ship": 147350, "debt": 0, "overdue_days": -1.0, "pdz": 0, "paid": 147350, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-14", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Родной Край СХПК", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014НО13738 EUREKA традиционное", "ship": 292150, "debt": 0, "overdue_days": -1.0, "pdz": 0, "paid": 292150, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-17", "legal": "МТ", "dept": "Генетика", "manager": "Марсель", "client": "Молочные Реки ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 852150, "debt": 711500, "overdue_days": 32.0, "pdz": 711500, "paid": 140600, "doc": "", "direct": true}, {"year": 2026, "month": 4, "date": "2026-04-17", "legal": "МТ", "dept": "Генетика", "manager": "Марсель", "client": "Дубравное ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 1304550, "debt": 1304550, "overdue_days": 32.0, "pdz": 1304550, "paid": 0, "doc": "", "direct": true}, {"year": 2026, "month": 4, "date": "2026-04-17", "legal": "МТ", "dept": "Генетика", "manager": "Марсель", "client": "АГРОФИРМА ЗЕМЛЯНИЧНАЯ ПОЛЯНА ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 261250, "debt": 261250, "overdue_days": 32.0, "pdz": 261250, "paid": 0, "doc": "", "direct": true}, {"year": 2026, "month": 4, "date": "2026-04-17", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "АГРОФИРМА ЗЕМЛЯНИЧНАЯ ПОЛЯНА ООО", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 4300, "debt": 4300, "overdue_days": 48.0, "pdz": 4300, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-17", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дубравное ООО", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 9650, "debt": 9650, "overdue_days": 48.0, "pdz": 9650, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-17", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Молочные Реки ООО", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 2850, "debt": 0, "overdue_days": 4.0, "pdz": 0, "paid": 2850, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-20", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "Речные Дали ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO14436 BIG DOLLARS-SEX сексированное", "ship": 128050, "debt": 76800, "overdue_days": 45.0, "pdz": 76800, "paid": 51250, "doc": "", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-20", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "Речные Дали ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO14846 ZACHERY-SEX сексированное", "ship": 100200, "debt": 100200, "overdue_days": 45.0, "pdz": 100200, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-20", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "Речные Дали ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO14226 ROME традиционное", "ship": 59700, "debt": 59700, "overdue_days": 45.0, "pdz": 59700, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-22", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Ясный Дол ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO17273 MARLON традиционное", "ship": 226750, "debt": 0, "overdue_days": 35.0, "pdz": 0, "paid": 226750, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-22", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Ясный Дол ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO15926 VAN GOGH традиционное", "ship": 68400, "debt": 0, "overdue_days": 35.0, "pdz": 0, "paid": 68400, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-22", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Вешние Воды ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO15127 SPECIAL традиционное", "ship": 51600, "debt": 0, "overdue_days": -13.0, "pdz": 0, "paid": 51600, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-22", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Вешние Воды ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO15424 BANNER-P традиционное", "ship": 62700, "debt": 0, "overdue_days": -13.0, "pdz": 0, "paid": 62700, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-22", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Вешние Воды ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO16469 TRUBADOR-SEX сексированное", "ship": 112100, "debt": 0, "overdue_days": -13.0, "pdz": 0, "paid": 112100, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-22", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Вешние Воды ООО", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 2700, "debt": 0, "overdue_days": -13.0, "pdz": 0, "paid": 2700, "doc": "да", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-27", "legal": "МТ", "dept": "Генетика", "manager": "Диана", "client": "Тёплый Стан ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 1657450, "debt": 1657450, "overdue_days": 22.0, "pdz": 1657450, "paid": 0, "doc": "", "direct": true}, {"year": 2026, "month": 4, "date": "2026-04-27", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Тёплый Стан ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Чехол непрорезанный для катетера осеменения КРС (20уп/2000кор)", "ship": 12000, "debt": 12000, "overdue_days": 22.0, "pdz": 12000, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-27", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Тёплый Стан ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Перчатки для осеменения VitaVet с наплечником, 25 мкм, 120 см, 50 шт", "ship": 5350, "debt": 5350, "overdue_days": 22.0, "pdz": 5350, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-27", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Тёплый Стан ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "005563, Санитарная рубашка упаковка х 80шт", "ship": 9850, "debt": 9850, "overdue_days": 22.0, "pdz": 9850, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-27", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "Синий Плёс ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO14225 JUDGE традиционное", "ship": 101550, "debt": 0, "overdue_days": -12.0, "pdz": 0, "paid": 101550, "doc": "", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-27", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "Синий Плёс ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO12999 BRENNAN традиционное", "ship": 40200, "debt": 0, "overdue_days": -12.0, "pdz": 0, "paid": 40200, "doc": "", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-27", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "Синий Плёс ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014НО13666 DELROY традиционное", "ship": 171100, "debt": 0, "overdue_days": -12.0, "pdz": 0, "paid": 171100, "doc": "", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-27", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "Синий Плёс ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO14739 MELROSE традиционное", "ship": 251950, "debt": 0, "overdue_days": 4.0, "pdz": 0, "paid": 251950, "doc": "", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-27", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "Синий Плёс ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO14226 ROME традиционное", "ship": 235600, "debt": 0, "overdue_days": 4.0, "pdz": 0, "paid": 235600, "doc": "", "direct": false}, {"year": 2026, "month": 4, "date": "2026-04-27", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "Синий Плёс ООО", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 55950, "debt": 0, "overdue_days": 4.0, "pdz": 0, "paid": 55950, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-04", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "Полевой Стан ООО", "supplier": "Светлый Путь ОАО", "group": "травосмесь", "product": "Травосмесь (клевер луговой-50%, овсяница тростниковая-50%)", "ship": 1259650, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 1259650, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-04", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "Речные Дали ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO15127 SPECIAL традиционное", "ship": 44050, "debt": 44050, "overdue_days": 31.0, "pdz": 44050, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-04", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "Речные Дали ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO15424 BANNER-P традиционное", "ship": 20350, "debt": 20350, "overdue_days": 31.0, "pdz": 20350, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-04", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "Речные Дали ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO16607 SMOKE SIGNAL традиционное", "ship": 40050, "debt": 40050, "overdue_days": 31.0, "pdz": 40050, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-04", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "Речные Дали ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO15833 DEADPOOL традиционное", "ship": 57850, "debt": 57850, "overdue_days": 31.0, "pdz": 57850, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-04", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "Речные Дали ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Перчатки для осеменения VitaVet СУПЕРКОМФОРТ без наплечника, 25 мкм, 90 см, 100шт", "ship": 1050, "debt": 1050, "overdue_days": 31.0, "pdz": 1050, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-04", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "Речные Дали ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Чехол VitaVet для искусственного осеменения, защитный со вставкой, 44 см, d 4мм, 50 шт", "ship": 650, "debt": 650, "overdue_days": 31.0, "pdz": 650, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-05", "legal": "МТ", "dept": "Генетика", "manager": "Марсель", "client": "Тёплый", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 214300, "debt": 214300, "overdue_days": 14.0, "pdz": 214300, "paid": 0, "doc": "", "direct": true}, {"year": 2026, "month": 5, "date": "2026-05-05", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Приволье ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO15522 REV традиционное", "ship": 290750, "debt": 0, "overdue_days": 1.0, "pdz": 0, "paid": 290750, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-05", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Приволье ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO16363 JAILBREAK традиционное", "ship": 393650, "debt": 0, "overdue_days": 1.0, "pdz": 0, "paid": 393650, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-05", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "Сельский Дом СХК", "supplier": NaN, "group": "люцерна", "product": "Люцерна синяя", "ship": 1888000, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 1888000, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-05", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "Пшеничное Поле ООО СП", "supplier": "Гранное", "group": "сорго-суданка", "product": "Сорго-суданский гибрид НУТРИТОП СТАР", "ship": 690400, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 690400, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-05", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "ИП Глава крестьянского (фермерского) хозяйства Орлов Игорь Петрович", "supplier": "Гранное", "group": "сорго-суданка", "product": "Сорго гибрид Джамбо Стар", "ship": 284450, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 284450, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-05", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "Рябиновый Сад СПК (КОЛХОЗ)", "supplier": "Гранное", "group": "сорго-суданка", "product": "Сорго гибрид Джамбо Стар", "ship": 859500, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 859500, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-05", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO16469 TRUBADOR-SEX сексированное", "ship": 171650, "debt": 171650, "overdue_days": 30.0, "pdz": 171650, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-05", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO16651 SNAPPY-SEX сексированное", "ship": 102200, "debt": 102200, "overdue_days": 30.0, "pdz": 102200, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-05", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Перчатки для осеменения VitaVet СУПЕРКОМФОРТ без наплечника, 25 мкм, 90 см, 100шт", "ship": 450, "debt": 450, "overdue_days": 30.0, "pdz": 450, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-05", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 5700, "debt": 5700, "overdue_days": 30.0, "pdz": 5700, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-05", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Чехол VitaVet для искусственного осеменения, защитный со вставкой, 44 см, d 4мм, 50 шт", "ship": 150, "debt": 150, "overdue_days": 30.0, "pdz": 150, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-05", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "Луговое ООО", "supplier": "Гранное", "group": "люцерна", "product": "Семена люцерны, сорт Изумруда, Элита", "ship": 122900, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 122900, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-05", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "ИП Глава крестьянского (фермерского) хозяйства Фомин Пётр Васильевич", "supplier": "Гранное", "group": "сорго-суданка", "product": "Сорго гибрид Джамбо Стар", "ship": 757450, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 757450, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-05", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Ясный Дол ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO16469 TRUBADOR-SEX сексированное", "ship": 59450, "debt": 0, "overdue_days": -6.0, "pdz": 0, "paid": 59450, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-05", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Ясный Дол ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO16651 SNAPPY-SEX сексированное", "ship": 57250, "debt": 0, "overdue_days": -6.0, "pdz": 0, "paid": 57250, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-05", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Ясный Дол ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Перчатки для осеменения VitaVet СУПЕРКОМФОРТ без наплечника, 25 мкм, 90 см, 100шт", "ship": 400, "debt": 0, "overdue_days": -6.0, "pdz": 0, "paid": 400, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-05", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Ясный Дол ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Чехол VitaVet для искусственного осеменения, защитный со вставкой, 44 см, d 4мм, 50 шт", "ship": 150, "debt": 0, "overdue_days": -6.0, "pdz": 0, "paid": 150, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-06", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "ИП Глава крестьянского (фермерского) хозяйства Захаров Андрей Александрович", "supplier": "Гранное", "group": "сорго-суданка", "product": "Сорго гибрид Джамбо Стар", "ship": 379550, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 379550, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-06", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "ИП Глава крестьянского (фермерского) хозяйства Кузнецов Николай Александрович", "supplier": "Гранное", "group": "сорго-суданка", "product": "Сорго гибрид Джамбо Стар", "ship": 245150, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 245150, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-06", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "Солнечный Берег СХК", "supplier": "Гранное", "group": "сорго-суданка", "product": "Сорго гибрид Джамбо Стар", "ship": 324950, "debt": 0, "overdue_days": 1.0, "pdz": 0, "paid": 324950, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-07", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "Рябиновый Сад СПК (КОЛХОЗ)", "supplier": "Прогресс", "group": "люцерна", "product": "Травяная смесь Альфа Комби упак 225 кг", "ship": 306450, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 306450, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-07", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "Вешний Сад СХПК", "supplier": "Прогресс", "group": "люцерна", "product": "Травяная смесь Альфа Баланс упак 500кг", "ship": 653950, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 653950, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-07", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "Кленовый Дол ООО", "supplier": "Прогресс", "group": "травосмесь", "product": "Травяная смесь I упак 15 кг", "ship": 430600, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 430600, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-12", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "АГРОФИРМА ЗЕЛЕНАЯ ДОЛИНА ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO15424 BANNER-P традиционное", "ship": 38700, "debt": 38700, "overdue_days": 7.0, "pdz": 38700, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-12", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "АГРОФИРМА ЗЕЛЕНАЯ ДОЛИНА ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO14226 ROME традиционное", "ship": 45550, "debt": 45550, "overdue_days": 7.0, "pdz": 45550, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-12", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "АГРОФИРМА ЗЕЛЕНАЯ ДОЛИНА ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO15833 DEADPOOL традиционное", "ship": 64100, "debt": 64100, "overdue_days": 7.0, "pdz": 64100, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-12", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "АГРОФИРМА ЗЕЛЕНАЯ ДОЛИНА ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014НО13666 DELROY традиционное", "ship": 34750, "debt": 34750, "overdue_days": 7.0, "pdz": 34750, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-12", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "АГРОФИРМА ЗЕЛЕНАЯ ДОЛИНА ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Чехол непрорезанный для катетера осеменения КРС (20уп/2000кор)", "ship": 2850, "debt": 2850, "overdue_days": 7.0, "pdz": 2850, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-12", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "АГРОФИРМА ЗЕЛЕНАЯ ДОЛИНА ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Перчатки для осеменения VitaVet СУПЕРКОМФОРТ без наплечника, 25 мкм, 90 см, 100шт", "ship": 950, "debt": 950, "overdue_days": 7.0, "pdz": 950, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-12", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "АГРОФИРМА ЗЕЛЕНАЯ ДОЛИНА ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Перчатки для осеменения VitaVet с наплечником, 25 мкм, 120 см, 50 шт", "ship": 1100, "debt": 1100, "overdue_days": 7.0, "pdz": 1100, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-12", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "АГРОФИРМА ЗЕЛЕНАЯ ДОЛИНА ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "005563, Санитарная рубашка упаковка х 80шт", "ship": 3300, "debt": 3300, "overdue_days": 7.0, "pdz": 3300, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-12", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "АГРОФИРМА ЗЕЛЕНАЯ ДОЛИНА ООО", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 1050, "debt": 1050, "overdue_days": 7.0, "pdz": 1050, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-04", "legal": "НВ", "dept": "ПАК", "manager": "Азат+Радик", "client": "Радуга Полей СПК", "supplier": "Плодородие ООО", "group": "ПАК", "product": "ПАК KeenTech Feed Кормораздатчик", "ship": 278100, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 278100, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-04", "legal": "НВ", "dept": "ПАК", "manager": "Азат+Радик", "client": "Радуга Полей СПК", "supplier": "Плодородие ООО", "group": "монтаж", "product": "Монтаж и пусконаладка", "ship": 28550, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 28550, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-04", "legal": "НВ", "dept": "ПАК", "manager": "Азат+Радик", "client": "Радуга Полей СПК", "supplier": "Плодородие ООО", "group": "монтаж", "product": "выезд технического специалиста", "ship": 13550, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 13550, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-15", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Молочные Реки ООО", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 3450, "debt": 0, "overdue_days": -24.0, "pdz": 0, "paid": 3450, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-15", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Молочные Реки ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Перчатки для осеменения VitaVet СУПЕРКОМФОРТ без наплечника, 25 мкм, 90 см, 100шт", "ship": 2950, "debt": 0, "overdue_days": -24.0, "pdz": 0, "paid": 2950, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-15", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Молочные Реки ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Чехол VitaVet для искусственного осеменения, защитный со вставкой, 44 см, d 4мм, 50 шт", "ship": 1700, "debt": 1700, "overdue_days": 20.0, "pdz": 1700, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-15", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дубравное ООО", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 11100, "debt": 11100, "overdue_days": 20.0, "pdz": 11100, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-15", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дубравное ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Чехол VitaVet для искусственного осеменения, защитный со вставкой, 44 см, d 4мм, 50 шт", "ship": 1050, "debt": 1050, "overdue_days": 20.0, "pdz": 1050, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-15", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дубравное ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Перчатки для осеменения VitaVet СУПЕРКОМФОРТ без наплечника, 25 мкм, 90 см, 100шт", "ship": 1800, "debt": 1800, "overdue_days": 20.0, "pdz": 1800, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-18", "legal": "МТ", "dept": "Генетика", "manager": "Марсель", "client": "Молочные Реки ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 1610850, "debt": 1610850, "overdue_days": 1.0, "pdz": 1610850, "paid": 0, "doc": "да", "direct": true}, {"year": 2026, "month": 5, "date": "2026-05-18", "legal": "МТ", "dept": "Генетика", "manager": "Марсель", "client": "Дубравное ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 1470900, "debt": 1470900, "overdue_days": 1.0, "pdz": 1470900, "paid": 0, "doc": "да", "direct": true}, {"year": 2026, "month": 5, "date": "2026-05-18", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "Ясный Берег ООО", "supplier": "Ясная Роща ООО", "group": "кукуруза", "product": "Семена кукурузы Дорка МГТ партия H-RU-26-0226/03 фракция LF в обработке Форс Зеа", "ship": 4339500, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 4339500, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-18", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "Колосок ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Азот жидкий ГОСТ 9293-74", "ship": 7000, "debt": 7000, "overdue_days": 1.0, "pdz": 7000, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-18", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "Колосок ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Перчатки для осеменения VitaVet СУПЕРКОМФОРТ без наплечника, 25 мкм, 90 см, 100шт", "ship": 1450, "debt": 1450, "overdue_days": 1.0, "pdz": 1450, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-18", "legal": "СК", "dept": "Генетика", "manager": "Зульфия", "client": "Колосок ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Чехол VitaVet для искусственного осеменения, защитный со вставкой, 44 см, d 4мм, 50 шт", "ship": 800, "debt": 800, "overdue_days": 1.0, "pdz": 800, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-18", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Вольный Луг СХПК", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 4700, "debt": 4700, "overdue_days": 1.0, "pdz": 4700, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-18", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Вольный Луг СХПК", "supplier": "Прочее", "group": "доп.материалы", "product": "Quicklock 2000 прибор для осеменения КРС", "ship": 26500, "debt": 26500, "overdue_days": 1.0, "pdz": 26500, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-18", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Вольный Луг СХПК", "supplier": "Прочее", "group": "доп.материалы", "product": "Перчатки для осеменения VitaVet СУПЕРКОМФОРТ без наплечника, 25 мкм, 90 см, 100шт", "ship": 2400, "debt": 2400, "overdue_days": 1.0, "pdz": 2400, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-18", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Вольный Луг СХПК", "supplier": "Прочее", "group": "доп.материалы", "product": "Перчатки для осеменения VitaVet с наплечником, 25 мкм, 120 см, 50 шт", "ship": 950, "debt": 950, "overdue_days": 1.0, "pdz": 950, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-18", "legal": "СК", "dept": "Генетика", "manager": "Диана", "client": "Вольный Луг СХПК", "supplier": "Прочее", "group": "доп.материалы", "product": "Чехол VitaVet для искусственного осеменения, защитный со вставкой, 44 см, d 4мм, 50 шт", "ship": 1250, "debt": 1250, "overdue_days": 1.0, "pdz": 1250, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-18", "legal": "МТ", "dept": "Генетика", "manager": "Диана", "client": "Вольный Луг СХПК", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 388350, "debt": 388350, "overdue_days": 1.0, "pdz": 388350, "paid": 0, "doc": "", "direct": true}, {"year": 2026, "month": 5, "date": "2026-05-18", "legal": "МТ", "dept": "Генетика", "manager": "Зульфия", "client": "Колосок ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 120350, "debt": 120350, "overdue_days": 1.0, "pdz": 120350, "paid": 0, "doc": "", "direct": true}, {"year": 2026, "month": 5, "date": "2026-05-18", "legal": "МТ", "dept": "Генетика", "manager": "Диана", "client": "Согласие ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 393950, "debt": 0, "overdue_days": -19.0, "pdz": 0, "paid": 393950, "doc": "", "direct": true}, {"year": 2026, "month": 5, "date": "2026-05-18", "legal": "МТ", "dept": "Генетика", "manager": "Диана", "client": "Согласие ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 1145450, "debt": 0, "overdue_days": -19.0, "pdz": 0, "paid": 1145450, "doc": "", "direct": true}, {"year": 2026, "month": 5, "date": "2026-05-18", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "ИП Глава крестьянского (фермерского) хозяйства Орлов Игорь Петрович", "supplier": "Прогресс", "group": "кукуруза", "product": "Кукуруза Полесский 212СВ", "ship": 223600, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 223600, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-18", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "ИП Глава крестьянского (фермерского) хозяйства Орлов Игорь Петрович", "supplier": "Прогресс", "group": "кукуруза", "product": "Кукуруза Полесский 212СВ", "ship": 226700, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 226700, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-18", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "Луговое ООО", "supplier": "Прогресс", "group": "кукуруза", "product": "Кукуруза Полесский 212СВ", "ship": 748150, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 748150, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-18", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "ИП Глава крестьянского (фермерского) хозяйства Кузнецов Николай Александрович", "supplier": "Прогресс", "group": "кукуруза", "product": "Кукуруза Полесский 212СВ", "ship": 106900, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 106900, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-18", "legal": "СК", "dept": "Растениеводство", "manager": "Алсу", "client": "Зелёный Клин ООО", "supplier": "Прогресс", "group": "кукуруза", "product": "Кукуруза Полесский 212СВ", "ship": 659300, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 659300, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-19", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Родной Край СХПК", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO16469 TRUBADOR-SEX сексированное", "ship": 82150, "debt": 0, "overdue_days": -11.0, "pdz": 0, "paid": 82150, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-19", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Родной Край СХПК", "supplier": "Заречье", "group": "семя", "product": "Семя быка 507HO16651 SNAPPY-SEX сексированное", "ship": 114950, "debt": 0, "overdue_days": -11.0, "pdz": 0, "paid": 114950, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-19", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Родной Край СХПК", "supplier": "Прочее", "group": "доп.материалы", "product": "Чехол VitaVet для искусственного осеменения, защитный со вставкой, 44 см, d 4мм, 50 шт", "ship": 300, "debt": 0, "overdue_days": -11.0, "pdz": 0, "paid": 300, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-19", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Родной Край СХПК", "supplier": "Прочее", "group": "доп.материалы", "product": "Перчатки для осеменения VitaVet СУПЕРКОМФОРТ без наплечника, 25 мкм, 90 см, 100шт", "ship": 450, "debt": 0, "overdue_days": -11.0, "pdz": 0, "paid": 450, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-19", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Светлая Заводь ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Перчатки для осеменения VitaVet СУПЕРКОМФОРТ без наплечника, 25 мкм, 90 см, 100шт", "ship": 2300, "debt": 2300, "overdue_days": 16.0, "pdz": 2300, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-19", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Светлая Заводь ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Чехол VitaVet для искусственного осеменения, защитный со вставкой, 44 см, d 4мм, 50 шт", "ship": 1550, "debt": 1550, "overdue_days": 16.0, "pdz": 1550, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-19", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "АГРОФИРМА ЗЕМЛЯНИЧНАЯ ПОЛЯНА ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Чехол VitaVet для искусственного осеменения, защитный со вставкой, 44 см, d 4мм, 50 шт", "ship": 650, "debt": 0, "overdue_days": 3.0, "pdz": 0, "paid": 650, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-19", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "АГРОФИРМА ЗЕМЛЯНИЧНАЯ ПОЛЯНА ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Перчатки для осеменения VitaVet СУПЕРКОМФОРТ без наплечника, 25 мкм, 90 см, 100шт", "ship": 850, "debt": 0, "overdue_days": 3.0, "pdz": 0, "paid": 850, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-19", "legal": "МТ", "dept": "Генетика", "manager": "Марсель", "client": "АГРОФИРМА ЗЕМЛЯНИЧНАЯ ПОЛЯНА ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 236200, "debt": 236200, "overdue_days": 0.0, "pdz": 0, "paid": 0, "doc": "да", "direct": true}, {"year": 2026, "month": 5, "date": "2026-05-19", "legal": "МТ", "dept": "Генетика", "manager": "Марсель", "client": "Светлая Заводь ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 1847600, "debt": 1354250, "overdue_days": 0.0, "pdz": 0, "paid": 493350, "doc": "", "direct": true}, {"year": 2026, "month": 5, "date": "2026-05-19", "legal": "НВ", "dept": "ПАК", "manager": "Фарит", "client": "Рябиновый Сад СПК (КОЛХОЗ)", "supplier": "Плодородие ООО", "group": NaN, "product": "Мобильный ТСД UHF", "ship": 78000, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 78000, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-22", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "Ковыльный Край ООО", "supplier": "Новый", "group": "люцерна", "product": "Семена люцерны ГОСТ", "ship": 1357050, "debt": 160300, "overdue_days": 27.0, "pdz": 160300, "paid": 1196750, "doc": "", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-22", "legal": "СК", "dept": "Генетика", "manager": NaN, "client": "Колосок ООО", "supplier": NaN, "group": "услуги", "product": "Услуги по осеменению КРС", "ship": 52650, "debt": 52650, "overdue_days": 13.0, "pdz": 52650, "paid": 0, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-22", "legal": "СК", "dept": "Кормление", "manager": "Рустам", "client": "Дальняя Слобода ООО", "supplier": "Раздолье ООО", "group": "дезинфекция", "product": "DUTRIROCK пудра дезинфицирующая (20кг)", "ship": 216050, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 216050, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-22", "legal": "СК", "dept": "Кормление", "manager": "Рустам", "client": "Малиновый Дол СХПК", "supplier": "Раздолье ООО", "group": "дезинфекция", "product": "DUTRIROCK пудра дезинфицирующая (20кг)", "ship": 258050, "debt": 0, "overdue_days": 4.0, "pdz": 0, "paid": 258050, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-25", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "Ясная Поляна ООО", "supplier": "Прогресс", "group": "травосмесь", "product": "Травяная смесь Продуктивность I упак 15 кг", "ship": 516500, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 516500, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-25", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "Ясная Поляна ООО", "supplier": "Прогресс", "group": "травосмесь", "product": "Травяная смесь Базис упак 850 кг", "ship": 559550, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 559550, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-25", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "Ясная Поляна ООО", "supplier": "Прогресс", "group": "травосмесь", "product": "Травяная смесь Базис упак 646 кг", "ship": 386400, "debt": 0, "overdue_days": 0.0, "pdz": 0, "paid": 386400, "doc": "да", "direct": false}, {"year": 2026, "month": 5, "date": "2026-05-29", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "Ковыльный Край ООО", "supplier": "Полевая Слобода ООО", "group": "люцерна", "product": "Семена люцерны, сорт Изумруда, Элита", "ship": 85900, "debt": 85900, "overdue_days": 20.0, "pdz": 85900, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 6, "date": "2026-06-01", "legal": "МТ", "dept": "Генетика", "manager": "Диана", "client": "Родник ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 928950, "debt": 928950, "overdue_days": -13.0, "pdz": 0, "paid": 0, "doc": "", "direct": true}, {"year": 2026, "month": 6, "date": "2026-06-01", "legal": "МТ", "dept": "Генетика", "manager": "Диана", "client": "Родник ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 1232800, "debt": 1232800, "overdue_days": -13.0, "pdz": 0, "paid": 0, "doc": "", "direct": true}, {"year": 2026, "month": 6, "date": "2026-06-01", "legal": "МТ", "dept": "Генетика", "manager": "Марсель", "client": "Озёрный Край ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 5066650, "debt": 5066650, "overdue_days": -13.0, "pdz": 0, "paid": 0, "doc": "да", "direct": true}, {"year": 2026, "month": 6, "date": "2026-06-01", "legal": "МТ", "dept": "Генетика", "manager": "Марсель", "client": "Тёплый Край ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 217450, "debt": 217450, "overdue_days": -13.0, "pdz": 0, "paid": 0, "doc": "", "direct": true}, {"year": 2026, "month": 6, "date": "2026-06-01", "legal": "МТ", "dept": "Генетика", "manager": "Марсель", "client": "АГРОФИРМА ЗЕМЛЯНИЧНАЯ ПОЛЯНА ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 557850, "debt": 557850, "overdue_days": -13.0, "pdz": 0, "paid": 0, "doc": "", "direct": true}, {"year": 2026, "month": 6, "date": "2026-06-01", "legal": "МТ", "dept": "Генетика", "manager": "Марсель", "client": "Малиновый Дол СХПК", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 298200, "debt": 298200, "overdue_days": -13.0, "pdz": 0, "paid": 0, "doc": "да", "direct": true}, {"year": 2026, "month": 6, "date": "2026-06-02", "legal": "НВ", "dept": "ПАК", "manager": "Азат", "client": "СХПК Сельская Слобода", "supplier": "Плодородие ООО", "group": NaN, "product": "ПАК KeenTech (Component) Комбикорм", "ship": 218400, "debt": 218400, "overdue_days": 2.0, "pdz": 218400, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 6, "date": "2026-06-02", "legal": "СК", "dept": "Растениеводство", "manager": "Ленар", "client": "ИП Глава крестьянского (фермерского) хозяйства Гусева Роза Ивановна", "supplier": "Гранное", "group": "сорго-суданка", "product": "Сорго гибрид Джамбо Стар", "ship": 4114200, "debt": 800, "overdue_days": 16.0, "pdz": 800, "paid": 4113450, "doc": "да", "direct": false}, {"year": 2026, "month": 6, "date": "2026-06-02", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007JE01769 JX ARCHIE {5} традиционное", "ship": 53000, "debt": 53000, "overdue_days": 2.0, "pdz": 53000, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 6, "date": "2026-06-02", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007JE01990 BAR CAFE традиционное", "ship": 78950, "debt": 78950, "overdue_days": 2.0, "pdz": 78950, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 6, "date": "2026-06-02", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Перчатки для осеменения VitaVet СУПЕРКОМФОРТ без наплечника, 25 мкм, 90 см, 100шт", "ship": 2350, "debt": 2350, "overdue_days": 2.0, "pdz": 2350, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 6, "date": "2026-06-02", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Чехол VitaVet для искусственного осеменения, защитный со вставкой, 44 см, d 4мм, 50 шт", "ship": 1500, "debt": 1500, "overdue_days": 2.0, "pdz": 1500, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 6, "date": "2026-06-02", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 4550, "debt": 4550, "overdue_days": 2.0, "pdz": 4550, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 6, "date": "2026-06-02", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO15522 REV традиционное", "ship": 127400, "debt": 127400, "overdue_days": 2.0, "pdz": 127400, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 6, "date": "2026-06-02", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальняя Слобода ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO15464 LUNAR традиционное", "ship": 128450, "debt": 128450, "overdue_days": 2.0, "pdz": 128450, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 6, "date": "2026-06-02", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Тёплый Край ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Перчатки для осеменения VitaVet СУПЕРКОМФОРТ без наплечника, 25 мкм, 90 см, 100шт", "ship": 1450, "debt": 1450, "overdue_days": 2.0, "pdz": 1450, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 6, "date": "2026-06-02", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Тёплый Край ООО", "supplier": "Прочее", "group": "доп.материалы", "product": "Чехол VitaVet для искусственного осеменения, защитный со вставкой, 44 см, d 4мм, 50 шт", "ship": 700, "debt": 700, "overdue_days": 2.0, "pdz": 700, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 6, "date": "2026-06-02", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Тёплый Край ООО", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 8650, "debt": 8650, "overdue_days": 2.0, "pdz": 8650, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 6, "date": "2026-06-02", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "АГРОФИРМА НИВА ПЛЮС ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 014HO17690 STIX традиционное", "ship": 408100, "debt": 408100, "overdue_days": 2.0, "pdz": 408100, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 6, "date": "2026-06-02", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "АГРОФИРМА НИВА ПЛЮС ООО", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007HO17679 MAYNARD традиционное", "ship": 302000, "debt": 302000, "overdue_days": 2.0, "pdz": 302000, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 6, "date": "2026-06-02", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Дальний Плес ООО АФ", "supplier": "Заречье", "group": "семя", "product": "Семя быка 007НО17697 POWERED традиционное", "ship": 198250, "debt": 198250, "overdue_days": 2.0, "pdz": 198250, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 6, "date": "2026-06-05", "legal": "СК", "dept": "Генетика", "manager": "Марсель", "client": "Молочные Реки ООО", "supplier": "Прочее", "group": "азот", "product": "Азот жидкий ГОСТ 9293-74", "ship": 4900, "debt": 4900, "overdue_days": -1.0, "pdz": 0, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 6, "date": "2026-06-08", "legal": "СК", "dept": "Кормление", "manager": "Рустам", "client": "Ясный Дол ООО", "supplier": "Хлебное Поле ООО", "group": "закваска", "product": "Кормовое средство СИЛТЕК", "ship": 354550, "debt": 354550, "overdue_days": -20.0, "pdz": 0, "paid": 0, "doc": "", "direct": false}, {"year": 2026, "month": 6, "date": "2026-06-10", "legal": "МТ", "dept": "Генетика", "manager": "Диана", "client": "Отрадное ООО", "supplier": "Заречье", "group": "семя", "product": NaN, "ship": 406300, "debt": 406300, "overdue_days": -22.0, "pdz": 0, "paid": 0, "doc": "", "direct": false}];
+
+const fmt = n => Math.round(n).toLocaleString('ru-RU');
+const fmtM = n => (n/1e6).toLocaleString('ru-RU',{maximumFractionDigits:1}) + ' млн ₽';
+
+const PALETTE = {
+  ship: '#3C5A6B',
+  paid: '#4F7A52',
+  current: '#C99A2E',
+  pdz: '#A6432F',
+  dept: {
+    'Генетика':'#A6432F','Растениеводство':'#4F7A52','Кормление':'#C99A2E',
+    'Оборудование':'#3C5A6B','ПАК':'#8C8268'
+  },
+  manager: {
+    'Марсель':'#3C5A6B','Ленар':'#4F7A52','Диана':'#C99A2E','Рустам':'#A6432F',
+    'Зульфия':'#8C8268','Алсу':'#6B4F3C','Эльвира':'#7A9E7E','Наиль':'#B07D3C',
+    'Азат+Радик':'#5C7A8C','Азат':'#9C6B4F','Фарит':'#7D5C8C'
+  }
+};
+
+let KZDATA = [{"supplier": "Ветер Полей ООО", "debt": 14452600}, {"supplier": "Прогресс Агро ООО", "debt": 3053000}, {"supplier": "Урожайный Край ООО", "debt": 1664500}, {"supplier": "Хлебное Поле ООО", "debt": 235300}, {"supplier": "Гранное Поле ООО", "debt": 3649600}, {"supplier": "Ясная Поляна ООО", "debt": 24300}, {"supplier": "Заречье ООО", "debt": 13392700}, {"supplier": "ТОО \"Ветреный\"", "debt": 2328500}, {"supplier": "Речная Заводь ООО", "debt": 1414900}, {"supplier": "Кленовая Роща ООО", "debt": 18500}];
+
+let state = { year:'2026', months: new Set([1,2,3,4,5,6,7,8,9,10,11,12]), legal:'all', dept:'all', manager:'all' };
+let charts = {};
+
+function uniqueSorted(arr, key){
+  return [...new Set(arr.map(r=>r[key]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru'));
+}
+
+function populateSelect(id, values){
+  const sel = document.getElementById(id);
+  const current = sel.value;
+  sel.innerHTML = '<option value="all">Все</option>';
+  values.forEach(v=>{
+    const opt = document.createElement('option');
+    opt.value = v; opt.textContent = v;
+    sel.appendChild(opt);
+  });
+  if(values.includes(current)) sel.value = current;
+}
+
+function populateFilterOptions(){
+  const years = [...new Set(RAW.map(r=>r.year).filter(y=>y>0))].sort((a,b)=>b-a).map(String);
+  populateSelect('f-year', years);
+  // default to 2026 if available, else latest year
+  const sel = document.getElementById('f-year');
+  if(years.includes('2026')) sel.value = '2026';
+  else if(years.length) sel.value = years[0];
+  state.year = sel.value;
+
+  populateSelect('f-legal', uniqueSorted(RAW,'legal'));
+  populateSelect('f-dept', uniqueSorted(RAW,'dept'));
+  populateSelect('f-manager', uniqueSorted(RAW,'manager'));
+}
+
+function buildMonthPills(){
+  const wrap = document.getElementById('month-pills');
+  const names = {1:'Янв',2:'Фев',3:'Мар',4:'Апр',5:'Май',6:'Июн',7:'Июл',8:'Авг',9:'Сен',10:'Окт',11:'Ноя',12:'Дек'};
+  for(let m=1;m<=12;m++){
+    const b = document.createElement('button');
+    b.className = 'pill active';
+    b.textContent = names[m];
+    b.dataset.month = m;
+    b.addEventListener('click', ()=>{
+      if(state.months.has(m)){ state.months.delete(m); b.classList.remove('active'); }
+      else { state.months.add(m); b.classList.add('active'); }
+      renderAll();
+    });
+    wrap.appendChild(b);
+  }
+}
+
+function applyFilters(){
+  return RAW.filter(r =>
+    (state.year==='all' || String(r.year)===state.year) &&
+    state.months.has(r.month) &&
+    (state.legal==='all' || r.legal===state.legal) &&
+    (state.dept==='all' || r.dept===state.dept) &&
+    (state.manager==='all' || r.manager===state.manager)
+  );
+}
+
+function applyFiltersCustom(opts){
+  opts = opts || {};
+  return RAW.filter(r =>
+    (state.year==='all' || String(r.year)===state.year) &&
+    state.months.has(r.month) &&
+    (state.legal==='all' || r.legal===state.legal) &&
+    (opts.ignoreDept || state.dept==='all' || r.dept===state.dept) &&
+    (opts.ignoreManager || state.manager==='all' || r.manager===state.manager)
+  );
+}
+
+function sumBy(arr, key){ return arr.reduce((s,r)=>s+ (Number(r[key])||0), 0); }
+
+function groupTop(arr, keyField, valField, topN){
+  const m = new Map();
+  arr.forEach(r=>{
+    const k = r[keyField];
+    if(!k) return;
+    m.set(k, (m.get(k)||0) + (Number(r[valField])||0));
+  });
+  return [...m.entries()].sort((a,b)=>b[1]-a[1]).slice(0, topN);
+}
+
+function groupAll(arr, keyField, valField){
+  const m = new Map();
+  arr.forEach(r=>{
+    const k = r[keyField];
+    if(!k) return;
+    m.set(k, (m.get(k)||0) + (Number(r[valField])||0));
+  });
+  return [...m.entries()].sort((a,b)=>b[1]-a[1]);
+}
+
+function destroy(id){ if(charts[id]){ charts[id].destroy(); } }
+
+function barChart(id, labels, data, color, horizontal=true){
+  destroy(id);
+  const ctx = document.getElementById(id).getContext('2d');
+  charts[id] = new Chart(ctx, {
+    type:'bar',
+    data:{ labels, datasets:[{ data, backgroundColor: Array.isArray(color)?color:color, borderRadius:5, maxBarThickness:26 }]},
+    options:{
+      indexAxis: horizontal ? 'y' : 'x',
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: c => ' ' + fmt(c.parsed.x ?? c.parsed.y) + ' ₽' } } },
+      scales:{
+        x:{ grid:{ color:'#E4E2D4' }, ticks:{ font:{family:'IBM Plex Mono', size:11}, callback:v=>(v/1e6)+'M' } },
+        y:{ grid:{ display:false }, ticks:{ font:{family:'Inter', size:12} } }
+      }
+    }
+  });
+}
+
+function renderMonthly(filtered){
+  const months = [...state.months].sort((a,b)=>a-b);
+  const names = {1:'Янв',2:'Фев',3:'Мар',4:'Апр',5:'Май',6:'Июн'};
+  const ship = months.map(m=>sumBy(filtered.filter(r=>r.month===m),'ship'));
+  const paid = months.map(m=>sumBy(filtered.filter(r=>r.month===m),'paid'));
+  destroy('chart-monthly');
+  const ctx = document.getElementById('chart-monthly').getContext('2d');
+  charts['chart-monthly'] = new Chart(ctx, {
+    data:{
+      labels: months.map(m=>names[m]),
+      datasets:[
+        { type:'bar', label:'Отгрузка', data:ship, backgroundColor:PALETTE.ship, borderRadius:6, maxBarThickness:46 },
+        { type:'line', label:'Оплата', data:paid, borderColor:PALETTE.current, backgroundColor:PALETTE.current, tension:.3, pointRadius:4, borderWidth:2.5 }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ position:'top', labels:{ font:{family:'Inter', size:12} } },
+        tooltip:{ callbacks:{ label: c => ' '+c.dataset.label+': '+fmt(c.parsed.y)+' ₽' } } },
+      scales:{
+        x:{ grid:{display:false}, ticks:{font:{family:'IBM Plex Mono', size:12}} },
+        y:{ grid:{color:'#E4E2D4'}, ticks:{ font:{family:'IBM Plex Mono', size:11}, callback:v=>(v/1e6)+'M' } }
+      }
+    }
+  });
+}
+
+function renderRanked(canvasId, tableId, pairs, color, chartTopN){
+  const total = pairs.reduce((s,p)=>s+p[1],0);
+  const chartData = pairs.slice(0, chartTopN);
+  if(chartData.length){
+    barChart(canvasId, chartData.map(p=>p[0]), chartData.map(p=>p[1]), color);
+  } else {
+    destroy(canvasId);
+  }
+  const tbody = document.getElementById(tableId);
+  tbody.innerHTML = pairs.map((p,i)=>`<tr>
+      <td>${i+1}</td>
+      <td class="name">${p[0]}</td>
+      <td class="num">${fmt(p[1])} ₽</td>
+      <td class="num">${total>0?(p[1]/total*100).toFixed(1):'0.0'}%</td>
+    </tr>`).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--muted);">Нет данных по выбранным фильтрам</td></tr>';
+  return total;
+}
+
+function renderStackedByMonth(canvasId, legendTableId, dataset, groupField, palette){
+  const months = [...state.months].sort((a,b)=>a-b);
+  const names = {1:'Янв',2:'Фев',3:'Мар',4:'Апр',5:'Май',6:'Июн'};
+
+  const totals = {};
+  const byGroupMonth = {};
+  dataset.forEach(r=>{
+    const g = r[groupField];
+    if(!g) return;
+    const v = Number(r.ship)||0;
+    totals[g] = (totals[g]||0) + v;
+    if(!byGroupMonth[g]) byGroupMonth[g] = {};
+    byGroupMonth[g][r.month] = (byGroupMonth[g][r.month]||0) + v;
+  });
+  const sortedGroups = Object.keys(totals).sort((a,b)=>totals[b]-totals[a]);
+
+  destroy(canvasId);
+  const ctx = document.getElementById(canvasId).getContext('2d');
+  charts[canvasId] = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels: months.map(m=>names[m]),
+      datasets: sortedGroups.map(g=>({
+        label: g,
+        data: months.map(m => (byGroupMonth[g] && byGroupMonth[g][m]) || 0),
+        backgroundColor: palette[g] || '#8C8268',
+        borderRadius:3, maxBarThickness:50
+      }))
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{ display:true, position:'bottom', labels:{ font:{family:'Inter', size:11}, boxWidth:10, padding:10 } },
+        tooltip:{ callbacks:{ label: c => ' '+c.dataset.label+': '+fmt(c.parsed.y)+' ₽' } }
+      },
+      scales:{
+        x:{ stacked:true, grid:{display:false}, ticks:{font:{family:'IBM Plex Mono', size:12}} },
+        y:{ stacked:true, grid:{color:'#E4E2D4'}, ticks:{ font:{family:'IBM Plex Mono', size:11}, callback:v=>(v/1e6)+'M' } }
+      }
+    }
+  });
+
+  const grand = Object.values(totals).reduce((s,v)=>s+v,0);
+  const first = months[0], last = months[months.length-1];
+  const tbody = document.getElementById(legendTableId);
+  tbody.innerHTML = sortedGroups.map(g=>{
+    const v0 = (byGroupMonth[g] && byGroupMonth[g][first]) || 0;
+    const v1 = (byGroupMonth[g] && byGroupMonth[g][last]) || 0;
+    let trend = '<span style="color:var(--muted)">—</span>';
+    if(months.length>1){
+      if(v0>0){
+        const pct = ((v1-v0)/v0*100);
+        trend = pct>=0 ? `<span class="trend-up">▲ ${pct.toFixed(0)}%</span>` : `<span class="trend-down">▼ ${Math.abs(pct).toFixed(0)}%</span>`;
+      } else if(v1>0){
+        trend = `<span class="trend-up">▲ новый</span>`;
+      }
+    }
+    return `<tr>
+      <td class="name"><span class="dot-sw" style="background:${palette[g]||'#8C8268'}"></span>${g}</td>
+      <td class="num">${fmt(totals[g])} ₽</td>
+      <td class="num">${grand>0?(totals[g]/grand*100).toFixed(1):'0.0'}%</td>
+      <td class="num">${trend}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--muted);">Нет данных по выбранным фильтрам</td></tr>';
+}
+
+function renderAll(){
+  const filtered = applyFilters();
+
+  // KPIs
+  const ship = sumBy(filtered,'ship');
+  const paid = sumBy(filtered,'paid');
+  const pdz = sumBy(filtered,'pdz');
+  const debtRaw = sumBy(filtered,'debt');
+  const current = Math.max(debtRaw - pdz, 0);
+
+  document.getElementById('kpi-ship').textContent = fmt(ship)+' ₽';
+  document.getElementById('kpi-paid').textContent = fmt(paid)+' ₽';
+  document.getElementById('kpi-paid-pct').textContent = ship>0 ? (paid/ship*100).toFixed(1)+'% от отгрузки' : '—';
+  document.getElementById('kpi-debt-total').textContent = fmt(debtRaw)+' ₽';
+  document.getElementById('kpi-debt-total-pct').textContent = ship>0 ? (debtRaw/ship*100).toFixed(1)+'% от отгрузки' : '—';
+  document.getElementById('kpi-current').textContent = fmt(current)+' ₽';
+  document.getElementById('kpi-pdz').textContent = fmt(pdz)+' ₽';
+  document.getElementById('kpi-pdz-pct').textContent = ship>0 ? (pdz/ship*100).toFixed(1)+'% от отгрузки' : '—';
+
+  // Harvest bar
+  const total = Math.max(ship, paid+current+pdz, 1);
+  document.getElementById('seg-paid').style.width = (paid/total*100)+'%';
+  document.getElementById('seg-current').style.width = (current/total*100)+'%';
+  document.getElementById('seg-pdz').style.width = (pdz/total*100)+'%';
+  document.getElementById('seg-paid').textContent = paid/total>0.08 ? (paid/total*100).toFixed(0)+'%' : '';
+  document.getElementById('seg-current').textContent = current/total>0.08 ? (current/total*100).toFixed(0)+'%' : '';
+  document.getElementById('seg-pdz').textContent = pdz/total>0.08 ? (pdz/total*100).toFixed(0)+'%' : '';
+  document.getElementById('harvest-total').textContent = 'Всего: '+fmtM(ship);
+
+  // Monthly
+  renderMonthly(filtered);
+
+  // Dept
+  const deptAgg = groupTop(filtered,'dept','ship',10);
+  barChart('chart-dept', deptAgg.map(d=>d[0]), deptAgg.map(d=>d[1]), deptAgg.map(d=>PALETTE.dept[d[0]]||PALETTE.ship));
+
+  // PDZ by dept
+  const pdzAgg = groupTop(filtered,'dept','pdz',10).filter(d=>d[1]>0);
+  if(pdzAgg.length){
+    barChart('chart-pdz-dept', pdzAgg.map(d=>d[0]), pdzAgg.map(d=>d[1]), pdzAgg.map(d=>PALETTE.dept[d[0]]||PALETTE.pdz));
+  } else {
+    destroy('chart-pdz-dept');
+  }
+
+  // Manager
+  const mgrAgg = groupTop(filtered,'manager','ship',8);
+  barChart('chart-manager', mgrAgg.map(d=>d[0]), mgrAgg.map(d=>d[1]), PALETTE.paid);
+
+  // Product groups
+  const prodAgg = groupTop(filtered,'group','ship',10);
+  barChart('chart-product', prodAgg.map(d=>d[0]), prodAgg.map(d=>d[1]), PALETTE.current);
+
+  // Clients
+  const cliAgg = groupTop(filtered,'client','ship',10);
+  barChart('chart-client', cliAgg.map(d=>d[0]), cliAgg.map(d=>d[1]), PALETTE.ship);
+
+  // Overdue table
+  const byClient = new Map();
+  filtered.forEach(r=>{
+    if(!r.client) return;
+    if(!byClient.has(r.client)) byClient.set(r.client, {client:r.client, dept:r.dept, manager:r.manager, ship:0, pdz:0, maxOverdue:0});
+    const o = byClient.get(r.client);
+    o.ship += Number(r.ship)||0;
+    o.pdz += Number(r.pdz)||0;
+    o.maxOverdue = Math.max(o.maxOverdue, Number(r.overdue_days)||0);
+  });
+  const overdueRows = [...byClient.values()].filter(o=>o.pdz>0).sort((a,b)=>b.pdz-a.pdz).slice(0,15);
+  const tbody = document.getElementById('overdue-table');
+  tbody.innerHTML = overdueRows.map(o=>{
+    const risk = o.maxOverdue>60 ? ['high','Высокий'] : o.maxOverdue>20 ? ['mid','Средний'] : ['low','Низкий'];
+    return `<tr>
+      <td class="name">${o.client}</td>
+      <td class="name">${o.dept}</td>
+      <td class="name">${o.manager}</td>
+      <td class="num">${fmt(o.ship)} ₽</td>
+      <td class="num">${fmt(o.pdz)} ₽</td>
+      <td class="num">${o.maxOverdue}</td>
+      <td><span class="badge-risk ${risk[0]}">${risk[1]}</span></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">Нет данных по выбранным фильтрам</td></tr>';
+
+  // Manager / Dept dynamics by month (ignore own dimension's filter so the full breakdown stays visible)
+  renderStackedByMonth('chart-manager-month', 'manager-month-legend', applyFiltersCustom({ignoreManager:true}), 'manager', PALETTE.manager);
+  renderStackedByMonth('chart-dept-month', 'dept-month-legend', applyFiltersCustom({ignoreDept:true}), 'dept', PALETTE.dept);
+
+  // ДЗ — receivables ranking (respects current filters)
+  // ДЗ основные договора — строки без признака прямого договора генетики
+  const dzPairs = groupAll(filtered.filter(r=>!r.direct), 'client', 'debt').filter(p=>p[1]>0);
+  document.getElementById('dz-total').textContent = 'Всего: '+fmtM(dzPairs.reduce((s,p)=>s+p[1],0));
+  renderRanked('chart-dz', 'dz-table', dzPairs, PALETTE.pdz, 15);
+
+  // ДЗ прямые договора — subset where direct genetics contract flag is set
+  const dzDirectPairs = groupAll(filtered.filter(r=>r.direct), 'client', 'debt').filter(p=>p[1]>0);
+  document.getElementById('dzdirect-total').textContent = 'Всего: '+fmtM(dzDirectPairs.reduce((s,p)=>s+p[1],0));
+  renderRanked('chart-dz-direct', 'dzdirect-table', dzDirectPairs, PALETTE.ship, 13);
+
+  // КЗ — payables to suppliers, static snapshot (own sheet, not tied to monthly sales filters)
+  const kzPairs = KZDATA.map(d=>[d.supplier, d.debt]).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('kz-total').textContent = 'Всего: '+fmtM(kzPairs.reduce((s,p)=>s+p[1],0));
+  renderRanked('chart-kz', 'kz-table', kzPairs, PALETTE.current, 11);
+}
+
+function init(){
+  buildMonthPills();
+  populateFilterOptions();
+
+  document.getElementById('f-year').addEventListener('change', e=>{ state.year = e.target.value; renderAll(); });
+  document.getElementById('f-legal').addEventListener('change', e=>{ state.legal = e.target.value; renderAll(); });
+  document.getElementById('f-dept').addEventListener('change', e=>{ state.dept = e.target.value; renderAll(); });
+  document.getElementById('f-manager').addEventListener('change', e=>{ state.manager = e.target.value; renderAll(); });
+  document.getElementById('reset-btn').addEventListener('click', ()=>{
+    const years = [...new Set(RAW.map(r=>r.year).filter(y=>y>0))].sort((a,b)=>b-a).map(String);
+    const defaultYear = years.includes('2026') ? '2026' : (years[0]||'all');
+    state = { year: defaultYear, months: new Set([1,2,3,4,5,6,7,8,9,10,11,12]), legal:'all', dept:'all', manager:'all' };
+    document.getElementById('f-year').value = defaultYear;
+    document.querySelectorAll('#month-pills .pill').forEach(p=>p.classList.add('active'));
+    document.getElementById('f-legal').value='all';
+    document.getElementById('f-dept').value='all';
+    document.getElementById('f-manager').value='all';
+    renderAll();
+  });
+  renderAll();
+}
+
+init();
+</script>
+</body>
+</html>
